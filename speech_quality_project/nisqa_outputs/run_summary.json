@@ -1,0 +1,20 @@
+{
+  "target": "mos",
+  "task": "MOS regression",
+  "train_csv": "D:\\Btech Rsrcs\\Sem 5 SK\\Sig,Spch&Img\\Project\\Dataset\\NISQA_Corpus\\NISQA_Corpus\\NISQA_TRAIN_SIM\\NISQA_TRAIN_SIM_file.csv",
+  "validation_csv": "D:\\Btech Rsrcs\\Sem 5 SK\\Sig,Spch&Img\\Project\\Dataset\\NISQA_Corpus\\NISQA_Corpus\\NISQA_VAL_SIM\\NISQA_VAL_SIM_file.csv",
+  "n_train_clips_extracted": 500,
+  "n_validation_clips_extracted": 150,
+  "n_candidate_features": 74,
+  "n_variable_features": 74,
+  "n_stage_a_features": 40,
+  "top_k": 20,
+  "target_sample_rate": 16000,
+  "pilot_limits": {
+    "max_train_files": 500,
+    "max_validation_files": 150
+  },
+  "random_seed": 42,
+  "best_pilot_model": "RF | All features",
+  "note": "Pilot estimates only; run the complete official partitions before final claims."
+}
