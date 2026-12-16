@@ -1,6 +1,6 @@
 """Fit the protocol frozen from the pilot comparison, then score official tests once."""
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -44,8 +44,11 @@ metric_rows = []
 prediction_frames = []
 for dataset, filename in TESTS.items():
     test = pd.read_csv(ROOT / filename)
-    test_features = [c for c in test if c not in {"sample_id", "audio_path", TARGET}
-                     and pd.api.types.is_numeric_dtype(test[c])]
+    test_features = [
+        col for col in test
+        if col not in {"sample_id", "audio_path", TARGET}
+        and pd.api.types.is_numeric_dtype(test[col])
+    ]
     if set(test_features) != set(features):
         raise RuntimeError(f"Feature mismatch for {dataset}.")
     y = test[TARGET].astype(float).to_numpy()

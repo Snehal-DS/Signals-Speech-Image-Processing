@@ -1,14 +1,4 @@
-"""Pilot experiment for explainable feature selection in NISQA speech-quality assessment.
-
-This script is intentionally conservative:
-- It uses the official NISQA simulated train and validation partitions.
-- It predicts the human MOS score first. MOS is a supplied target; it does not
-  require us to invent an eight-class mapping from distortion metadata.
-- It performs statistical screening and XAI ranking inside the training partition.
-- It evaluates models on the official validation partition only after selection.
-
-Before running, inspect the CSV files and update the path/column settings below.
-"""
+"""Extract NISQA acoustic features and compare MOS regression models."""
 from __future__ import annotations
 
 import json
@@ -34,13 +24,12 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from statsmodels.stats.multitest import multipletests
 
 # ---------------------------------------------------------------------------
-# 1. CONFIGURATION: change these paths to match your extracted NISQA folder.
+# Corpus paths and metadata fields to configure for a local copy.
 # ---------------------------------------------------------------------------
 DATA_ROOT = Path(r"<LOCAL_NISQA_CORPUS_PATH>")
 TRAIN_CSV = DATA_ROOT / "NISQA_TRAIN_SIM" / "NISQA_TRAIN_SIM_file.csv"
 VAL_CSV = DATA_ROOT / "NISQA_VAL_SIM" / "NISQA_VAL_SIM_file.csv"
 
-# Verify that the training metadata exists before starting the pipeline.
 if not TRAIN_CSV.is_file():
     raise FileNotFoundError(
         f"Training metadata CSV does not exist:\n{TRAIN_CSV}\n"
@@ -49,8 +38,7 @@ if not TRAIN_CSV.is_file():
 
 print(f"Training metadata found: {TRAIN_CSV}")
 
-# The official NISQA repository uses these example column names. Confirm them
-# against your local CSV before running. Do not guess a different target column.
+# Confirm metadata field names against the downloaded corpus.
 FILE_COL = "filepath_deg"
 TARGET_COL = "mos"
 
@@ -64,8 +52,7 @@ VAL_DB_VALUE: str | None = None    # e.g. "NISQA_VAL_SIM"
 # Leave as None if there is no such column. Never use a guessed group identifier.
 SPEAKER_COL: str | None = None
 
-# Pilot mode keeps the first run manageable. Set either value to None to use the
-# entire official partition. Pilot metrics are preliminary and must be labelled so.
+# Limits are disabled for the recorded full-partition extraction.
 MAX_TRAIN_FILES: int | None = None
 MAX_VAL_FILES: int | None = None
 
@@ -80,11 +67,7 @@ FINAL_TOP_K = 20
 OUTPUT_DIR = Path("final_execution/task_g/full_features")
 
 
-# ---------------------------------------------------------------------------
-# 2. DATASET AUDIT HELPERS
-# ---------------------------------------------------------------------------
 def inspect_csv(csv_path: Path) -> None:
-    """Print columns, sample rows, missing values, and likely label fields."""
     if not csv_path.exists():
         raise FileNotFoundError(f"CSV not found: {csv_path}")
 
@@ -131,9 +114,6 @@ def load_partition(csv_path: Path, split_name: str, db_value: str | None) -> pd.
     return frame.reset_index(drop=True)
 
 
-# ---------------------------------------------------------------------------
-# 3. AUDIO PATH RESOLUTION AND FEATURE EXTRACTION
-# ---------------------------------------------------------------------------
 def build_audio_index(root: Path) -> dict[str, list[Path]]:
     """Index audio basenames once so relative CSV paths can be resolved safely."""
     audio_extensions = {".wav", ".flac", ".ogg", ".mp3"}
@@ -187,19 +167,16 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
     compute waveform, short-time energy, spectral, and MFCC descriptors.
     Each frame-wise descriptor is summarized by its mean and standard deviation.
     """
-    # librosa performs decoding, mono conversion, and resampling in one step.
-    # The same policy is applied to every file so feature values are comparable.
+# Use the same mono conversion and sample rate for every recording.
     y, sr = librosa.load(str(audio_path), sr=TARGET_SAMPLE_RATE, mono=True)
     if y.size == 0:
         raise ValueError("Audio file contains no samples")
 
-    # Very short files can cause edge cases in STFT / delta calculations.
-    # Padding keeps the signal valid without changing its original content.
+# Pad very short clips to keep STFT and delta calculations defined.
     minimum_length = N_FFT
     if y.size < minimum_length:
         y = np.pad(y, (0, minimum_length - y.size))
 
-    # Time-domain summaries describe amplitude and waveform behaviour.
     peak = float(np.max(np.abs(y)))
     global_rms = float(np.sqrt(np.mean(np.square(y)) + EPS))
     features: dict[str, float] = {
@@ -211,14 +188,12 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
         "wave_crest_factor": float(peak / (global_rms + EPS)),
     }
 
-    # Frame-level time descriptors.
     rms = librosa.feature.rms(y=y, frame_length=N_FFT, hop_length=HOP_LENGTH)[0]
     zcr = librosa.feature.zero_crossing_rate(y, frame_length=N_FFT,
                                               hop_length=HOP_LENGTH)[0]
     for name, values in (("rms", rms), ("zcr", zcr)):
         features[f"{name}_mean"], features[f"{name}_std"] = _mean_std(values)
 
-    # STFT magnitude gives a time-frequency representation for spectral features.
     magnitude = np.abs(librosa.stft(y, n_fft=N_FFT, hop_length=HOP_LENGTH)) + EPS
     centroid = librosa.feature.spectral_centroid(S=magnitude, sr=sr)[0]
     bandwidth = librosa.feature.spectral_bandwidth(S=magnitude, sr=sr)[0]
@@ -233,13 +208,13 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
     ):
         features[f"{name}_mean"], features[f"{name}_std"] = _mean_std(values)
 
-    # Spectral entropy summarizes how spread the spectral energy is across bins.
+# Entropy summarizes spectral power dispersion per frame.
     power = np.square(magnitude)
     probability = power / (np.sum(power, axis=0, keepdims=True) + EPS)
     entropy = -np.sum(probability * np.log(probability + EPS), axis=0)
     features["spectral_entropy_mean"], features["spectral_entropy_std"] = _mean_std(entropy)
 
-    # Spectral flux measures the frame-to-frame change in normalized spectra.
+# Flux measures changes between normalized spectra in adjacent frames.
     normalized = magnitude / (np.linalg.norm(magnitude, axis=0, keepdims=True) + EPS)
     if normalized.shape[1] > 1:
         flux = np.sum(np.square(np.diff(normalized, axis=1)), axis=0)
@@ -247,8 +222,7 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
         flux = np.array([0.0])
     features["spectral_flux_mean"], features["spectral_flux_std"] = _mean_std(flux)
 
-    # MFCCs describe the broad spectral envelope. They are descriptors, not
-    # direct physical measurements. We store mean and standard deviation per coefficient.
+# Store the mean and standard deviation of each MFCC coefficient.
     mfcc = librosa.feature.mfcc(
         y=y, sr=sr, n_mfcc=N_MFCC, n_fft=N_FFT, hop_length=HOP_LENGTH
     )
@@ -257,7 +231,6 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
             mfcc[index]
         )
 
-    # Delta MFCCs describe changes in cepstral features over time.
     try:
         delta_mfcc = librosa.feature.delta(mfcc, order=1, mode="nearest")
         for index in range(N_MFCC):
@@ -292,8 +265,7 @@ def extract_partition(frame: pd.DataFrame, split_name: str,
                 TARGET_COL: float(row[TARGET_COL]),
                 **feature_row,
             }
-            # Carry a verified speaker/group ID through extraction so the
-            # internal ranking split can keep groups separate when available.
+# Preserve a documented group ID for group-aware feature ranking.
             if SPEAKER_COL is not None and SPEAKER_COL in row.index:
                 record["speaker_group"] = row[SPEAKER_COL]
             records.append(record)
@@ -321,9 +293,6 @@ def extract_partition(frame: pd.DataFrame, split_name: str,
     return result
 
 
-# ---------------------------------------------------------------------------
-# 4. METRICS AND SELECTION HELPERS
-# ---------------------------------------------------------------------------
 def safe_correlation(function: Any, observed: np.ndarray,
                      predicted: np.ndarray) -> float:
     """Return NaN rather than crashing when correlation is undefined."""
@@ -346,8 +315,7 @@ def statistical_screen(X_fit: pd.DataFrame, y_fit: pd.Series) -> tuple[list[str]
     f_values = np.nan_to_num(f_values, nan=0.0, posinf=0.0, neginf=0.0)
     mi_values = np.nan_to_num(mi_values, nan=0.0, posinf=0.0, neginf=0.0)
 
-    # Benjamini-Hochberg controls the expected false-discovery proportion
-    # across the many individual feature tests.
+# Adjust the feature-test p-values for multiple comparisons.
     q_values = multipletests(p_values, method="fdr_bh")[1]
     screen = pd.DataFrame({
         "feature": X_fit.columns,
@@ -358,8 +326,7 @@ def statistical_screen(X_fit: pd.DataFrame, y_fit: pd.Series) -> tuple[list[str]
     })
     screen = screen.sort_values("mutual_information", ascending=False).reset_index(drop=True)
 
-    # Greedy redundancy filter: keep high-MI features, but skip a candidate if
-    # it is strongly correlated with a feature already retained.
+# Keep high-MI features while filtering near-duplicates by Spearman correlation.
     correlation = X_fit.corr(method="spearman").abs().fillna(0.0)
     selected: list[str] = []
     for feature in screen["feature"]:
@@ -378,7 +345,6 @@ def statistical_screen(X_fit: pd.DataFrame, y_fit: pd.Series) -> tuple[list[str]
 def evaluate_regressor(name: str, model: Any, features: list[str],
                        X_train: pd.DataFrame, y_train: pd.Series,
                        X_val: pd.DataFrame, y_val: pd.Series) -> tuple[dict[str, Any], np.ndarray]:
-    """Fit one model, evaluate it, and record training/inference time."""
     start = time.perf_counter()
     model.fit(X_train[features], y_train)
     train_seconds = time.perf_counter() - start
@@ -404,9 +370,6 @@ def evaluate_regressor(name: str, model: Any, features: list[str],
     return record, predictions
 
 
-# ---------------------------------------------------------------------------
-# 5. MAIN EXPERIMENT
-# ---------------------------------------------------------------------------
 def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     partitions = {
@@ -416,8 +379,7 @@ def main() -> None:
         "test_livetalk": DATA_ROOT / "NISQA_TEST_LIVETALK" / "NISQA_TEST_LIVETALK_file.csv",
         "test_p501": DATA_ROOT / "NISQA_TEST_P501" / "NISQA_TEST_P501_file.csv",
     }
-    # Metadata paths were verified against DATA_ROOT. Resolve them directly;
-    # do not scan or guess by basename.
+# Use the configured partition paths; do not guess metadata files by basename.
     audio_index: dict[str, list[Path]] = {}
     summary = {}
     for split_name, metadata_path in partitions.items():

@@ -33,8 +33,16 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=Path("development_results"))
     parser.add_argument("--train-file", default="train_features.csv")
     parser.add_argument("--validation-file", default="validation_features.csv")
-    parser.add_argument("--stat-file", type=Path, default=Path("analysis_results/eda_statistics/stage_c_statistical_ranking.csv"))
-    parser.add_argument("--xai-file", type=Path, default=Path("analysis_results/xai/stage_e_xai_ranking_all_features.csv"))
+    parser.add_argument(
+        "--stat-file",
+        type=Path,
+        default=Path("analysis_results/eda_statistics/stage_c_statistical_ranking.csv"),
+    )
+    parser.add_argument(
+        "--xai-file",
+        type=Path,
+        default=Path("analysis_results/xai/stage_e_xai_ranking_all_features.csv"),
+    )
     parser.add_argument("--out-dir", type=Path, default=Path("analysis_results/feature_subsets"))
     parser.add_argument("--target", default="mos")
     parser.add_argument("--seed", type=int, default=42)
@@ -74,8 +82,15 @@ def main() -> None:
             subset_map[f"{strategy}_top_{int(fraction * 100)}pct"] = ordered_features[:k]
 
     model_specs = {
-        "RandomForest": (RandomForestRegressor(n_estimators=400, min_samples_leaf=2,
-                                                random_state=args.seed, n_jobs=-1), False),
+        "RandomForest": (
+            RandomForestRegressor(
+                n_estimators=400,
+                min_samples_leaf=2,
+                random_state=args.seed,
+                n_jobs=-1,
+            ),
+            False,
+        ),
         "Ridge": (Ridge(alpha=10.0), True),
         "SVR_RBF": (SVR(kernel="rbf", C=10.0, epsilon=0.1, gamma="scale"), True),
     }
@@ -116,7 +131,10 @@ def main() -> None:
 
     results = pd.DataFrame(metric_rows).sort_values(["MAE", "RMSE"])
     results.to_csv(out_dir / "feature_subset_validation_metrics.csv", index=False)
-    pd.concat(prediction_rows, ignore_index=True).to_csv(out_dir / "feature_subset_validation_predictions.csv", index=False)
+    predictions = pd.concat(prediction_rows, ignore_index=True)
+    predictions.to_csv(
+        out_dir / "feature_subset_validation_predictions.csv", index=False
+    )
     print(f"Feature-subset experiments complete: {out_dir.resolve()}")
     print(results[["feature_strategy", "model", "n_features", "MAE", "RMSE", "R2"]].head(15).to_string(index=False))
     print("Use these results for pilot comparison only; validation results are not final test evidence.")

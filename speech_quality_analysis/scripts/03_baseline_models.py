@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from joblib import dump
 from scipy.stats import pearsonr, spearmanr
-from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
@@ -52,10 +52,24 @@ def main() -> None:
     models = {
         "LinearRegression": (LinearRegression(), True),
         "Ridge": (Ridge(alpha=10.0), True),
-        "RandomForest": (RandomForestRegressor(n_estimators=400, min_samples_leaf=2,
-                                                random_state=args.seed, n_jobs=-1), False),
-        "GradientBoosting": (GradientBoostingRegressor(n_estimators=250, learning_rate=0.04,
-                                                        max_depth=2, random_state=args.seed), False),
+        "RandomForest": (
+            RandomForestRegressor(
+                n_estimators=400,
+                min_samples_leaf=2,
+                random_state=args.seed,
+                n_jobs=-1,
+            ),
+            False,
+        ),
+        "GradientBoosting": (
+            GradientBoostingRegressor(
+                n_estimators=250,
+                learning_rate=0.04,
+                max_depth=2,
+                random_state=args.seed,
+            ),
+            False,
+        ),
         "SVR_RBF": (SVR(kernel="rbf", C=10.0, epsilon=0.1, gamma="scale"), True),
     }
 

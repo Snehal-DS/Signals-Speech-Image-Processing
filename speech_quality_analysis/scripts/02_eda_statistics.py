@@ -42,7 +42,6 @@ def main() -> None:
     y = y.loc[valid_rows].copy()
     x = x.fillna(x.median())
 
-    # 1) MOS distribution: train and validation shown for descriptive context only.
     plt.figure(figsize=(9, 5))
     plt.hist(train[args.target].dropna(), bins=16, density=True, alpha=0.45, label="Train")
     plt.hist(val[args.target].dropna(), bins=16, density=True, alpha=0.35, label="Validation")
@@ -54,7 +53,6 @@ def main() -> None:
     plt.savefig(fig_dir / "01_mos_distribution.png", dpi=180)
     plt.close()
 
-    # 2) Distributions of 12 features with highest training variance.
     variances = x.var(axis=0, ddof=0).sort_values(ascending=False)
     selected = variances.head(min(12, len(variances))).index.tolist()
     ncols = 3
@@ -71,7 +69,6 @@ def main() -> None:
     fig.savefig(fig_dir / "02_feature_distributions.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
 
-    # 3) Correlation heatmap across training features.
     corr = x.corr(method="pearson")
     plt.figure(figsize=(16, 13))
     sns.heatmap(corr, cmap="vlag", center=0, vmin=-1, vmax=1, xticklabels=True, yticklabels=True)
@@ -80,7 +77,6 @@ def main() -> None:
     plt.savefig(fig_dir / "03_feature_correlation_heatmap.png", dpi=180)
     plt.close()
 
-    # 4) Missingness summary.
     missing = pd.DataFrame({
         "feature": features,
         "train_missing_pct": train[features].isna().mean().values * 100,
@@ -91,7 +87,10 @@ def main() -> None:
     max_missing = float(missing[["train_missing_pct", "validation_missing_pct"]].to_numpy().max())
     if max_missing == 0:
         plt.text(0.5, 0.5, "No missing feature values detected", ha="center", va="center", fontsize=14)
-        plt.xlim(0, 1); plt.ylim(0, 1); plt.xticks([]); plt.yticks([])
+        plt.xlim(0, 1)
+        plt.ylim(0, 1)
+        plt.xticks([])
+        plt.yticks([])
     else:
         plot_missing = missing.set_index("feature")
         plot_missing.plot(kind="bar", ax=plt.gca())
@@ -102,7 +101,6 @@ def main() -> None:
     plt.savefig(fig_dir / "04_missingness_summary.png", dpi=180)
     plt.close()
 
-    # 5) Feature variance (all features, sorted).
     variance_table = pd.DataFrame({"feature": features, "variance": x.var(axis=0, ddof=0).values})
     variance_table = variance_table.sort_values("variance", ascending=True)
     variance_table.to_csv(out_dir / "feature_variance.csv", index=False)
@@ -115,7 +113,6 @@ def main() -> None:
     plt.savefig(fig_dir / "05_feature_variance.png", dpi=180)
     plt.close()
 
-    # 6) Scatterplots for six features with strongest absolute Pearson correlation.
     corr_rows = []
     for feature in features:
         r, p = safe_corr(x[feature], y, "pearson")
@@ -138,7 +135,6 @@ def main() -> None:
     fig.savefig(fig_dir / "06_feature_vs_mos_scatter.png", dpi=180)
     plt.close(fig)
 
-    # Regression-oriented univariate screening.
     f_values, f_p_values = f_regression(x, y)
     mi_values = mutual_info_regression(x, y, random_state=args.seed)
     rows = []

@@ -1,8 +1,9 @@
 {
   "purpose": "Task G full official simulated development extraction and held-out test evaluation",
-  "source_extractor": "<LOCAL_PROJECT_PATH>/src/feature_extraction_and_baseline.py",
+  "source_extractor": "src/feature_extraction_and_baseline.py",
   "execution_copy": "final_execution/task_g/extract_full_partitions.py",
   "source_extractor_sha256": "DB3A32CA281A9C8EE2F20DCD666A5D3EDC021726D31D59B8DF98DD8C0672D0B9",
+  "source_extractor_hash_note": "Historical hash for the execution-time source before release path and style cleanup; retained as run provenance.",
   "metadata_root": "<LOCAL_NISQA_CORPUS_PATH>",
   "file_column": "filepath_deg",
   "target_column": "mos",

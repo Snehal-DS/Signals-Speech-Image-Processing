@@ -12,8 +12,7 @@ from common import assert_compatible_features, load_csv, write_json
 def normalise_path(value: object) -> str:
     if pd.isna(value):
         return ""
-    text = str(value).replace("\\", "/").strip().lower()
-    return text
+    return str(value).replace("\\", "/").strip().lower()
 
 
 def describe_target(series: pd.Series) -> dict:
@@ -52,8 +51,12 @@ def main() -> None:
 
     train = load_csv(train_path)
     val = load_csv(val_path)
-    features = assert_compatible_features(train, val, args.target,
-                                          extra_exclude=[args.group_col] if args.group_col else None)
+    features = assert_compatible_features(
+        train,
+        val,
+        args.target,
+        extra_exclude=[args.group_col] if args.group_col else None,
+    )
 
     checks: dict = {
         "train_file": str(train_path),
@@ -72,7 +75,9 @@ def main() -> None:
 
     for label, df in [("train", train), ("validation", val)]:
         numeric = df[features].apply(pd.to_numeric, errors="coerce")
-        checks[f"{label}_infinite_feature_values"] = int(np.isinf(numeric.to_numpy(dtype=float)).sum())
+        checks[f"{label}_infinite_feature_values"] = int(
+            np.isinf(numeric.to_numpy(dtype=float)).sum()
+        )
         checks[f"{label}_non_numeric_feature_values_after_conversion"] = int(numeric.isna().sum().sum())
         variances = numeric.var(axis=0, ddof=0)
         checks[f"{label}_zero_variance_features"] = variances[variances == 0].index.tolist()
@@ -120,12 +125,13 @@ def main() -> None:
             "_".join(value.split("_")[:2]) for value in samples
         ]
 
-    pd.DataFrame({
+    integrity = pd.DataFrame({
         "feature": features,
         "train_variance": train[features].var(axis=0, ddof=0).values,
         "train_missing": train[features].isna().sum().values,
         "validation_missing": val[features].isna().sum().values,
-    }).sort_values("train_variance").to_csv(out_dir / "feature_integrity.csv", index=False)
+    }).sort_values("train_variance")
+    integrity.to_csv(out_dir / "feature_integrity.csv", index=False)
 
     write_json(out_dir / "audit_summary.json", checks)
     lines = [

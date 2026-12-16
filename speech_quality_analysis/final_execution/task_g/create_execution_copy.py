@@ -1,8 +1,9 @@
 import re
 from pathlib import Path
 
-source = Path(r"<LOCAL_PROJECT_PATH>\src\feature_extraction_and_baseline.py")
-target = Path("final_execution/task_g/extract_full_partitions.py")
+release_root = Path(__file__).resolve().parents[3]
+source = release_root / "src" / "feature_extraction_and_baseline.py"
+target = Path(__file__).with_name("extract_full_partitions.py")
 text = source.read_text(encoding="utf-8")
 root = r"<LOCAL_NISQA_CORPUS_PATH>"
 text = re.sub(r'DATA_ROOT = Path\(r"[^"]+"\)', lambda _: f'DATA_ROOT = Path(r"{root}")', text, count=1)
@@ -10,8 +11,12 @@ text = re.sub(r'TRAIN_CSV = DATA_ROOT / "[^"]+" / "[^"]+"', 'TRAIN_CSV = DATA_RO
 text = re.sub(r'VAL_CSV = DATA_ROOT / "[^"]+" / "[^"]+"', 'VAL_CSV = DATA_ROOT / "NISQA_VAL_SIM" / "NISQA_VAL_SIM_file.csv"', text, count=1)
 text = re.sub(r'MAX_TRAIN_FILES: int \| None = \d+', 'MAX_TRAIN_FILES: int | None = None', text, count=1)
 text = re.sub(r'MAX_VAL_FILES: int \| None = \d+', 'MAX_VAL_FILES: int | None = None', text, count=1)
-out = r"<LOCAL_PROJECT_PATH>\speech_quality_analysis\final_execution\task_g\full_features"
-text = re.sub(r'OUTPUT_DIR = Path\("[^"]+"\)', lambda _: f'OUTPUT_DIR = Path(r"{out}")', text, count=1)
+text = re.sub(
+    r'OUTPUT_DIR = Path\("[^"]+"\)',
+    'OUTPUT_DIR = Path("final_execution/task_g/full_features")',
+    text,
+    count=1,
+)
 head, sep, _ = text.partition('def main() -> None:')
 if not sep:
     raise SystemExit("main() marker not found")

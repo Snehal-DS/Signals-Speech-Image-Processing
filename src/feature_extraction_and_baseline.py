@@ -1,14 +1,4 @@
-"""Pilot experiment for explainable feature selection in NISQA speech-quality assessment.
-
-This script is intentionally conservative:
-- It uses the official NISQA simulated train and validation partitions.
-- It predicts the human MOS score first. MOS is a supplied target; it does not
-  require us to invent an eight-class mapping from distortion metadata.
-- It performs statistical screening and XAI ranking inside the training partition.
-- It evaluates models on the official validation partition only after selection.
-
-Before running, inspect the CSV files and update the path/column settings below.
-"""
+"""Extract NISQA acoustic features and compare MOS regression models."""
 from __future__ import annotations
 
 import json
@@ -34,13 +24,12 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from statsmodels.stats.multitest import multipletests
 
 # ---------------------------------------------------------------------------
-# 1. CONFIGURATION: change these paths to match your extracted NISQA folder.
+# Corpus paths and metadata fields to configure for a local copy.
 # ---------------------------------------------------------------------------
 DATA_ROOT = Path(r"<LOCAL_NISQA_CORPUS_PATH>")
 TRAIN_CSV = DATA_ROOT / "NISQA_TRAIN_SIM" / "NISQA_TRAIN_SIM_file.csv"
 VAL_CSV = DATA_ROOT / "NISQA_VAL_SIM" / "NISQA_VAL_SIM_file.csv"
 
-# Verify that the training metadata exists before starting the pipeline.
 if not TRAIN_CSV.is_file():
     raise FileNotFoundError(
         f"Training metadata CSV does not exist:\n{TRAIN_CSV}\n"
@@ -49,8 +38,7 @@ if not TRAIN_CSV.is_file():
 
 print(f"Training metadata found: {TRAIN_CSV}")
 
-# The official NISQA repository uses these example column names. Confirm them
-# against your local CSV before running. Do not guess a different target column.
+# Confirm metadata field names against the downloaded corpus.
 FILE_COL = "filepath_deg"
 TARGET_COL = "mos"
 
@@ -64,8 +52,7 @@ VAL_DB_VALUE: str | None = None    # e.g. "NISQA_VAL_SIM"
 # Leave as None if there is no such column. Never use a guessed group identifier.
 SPEAKER_COL: str | None = None
 
-# Pilot mode keeps the first run manageable. Set either value to None to use the
-# entire official partition. Pilot metrics are preliminary and must be labelled so.
+# Limits are disabled for the recorded full-partition extraction.
 MAX_TRAIN_FILES: int | None = 500
 MAX_VAL_FILES: int | None = 150
 
@@ -80,11 +67,7 @@ FINAL_TOP_K = 20
 OUTPUT_DIR = Path("full_features")
 
 
-# ---------------------------------------------------------------------------
-# 2. DATASET AUDIT HELPERS
-# ---------------------------------------------------------------------------
 def inspect_csv(csv_path: Path) -> None:
-    """Print columns, sample rows, missing values, and likely label fields."""
     if not csv_path.exists():
         raise FileNotFoundError(f"CSV not found: {csv_path}")
 
@@ -131,9 +114,6 @@ def load_partition(csv_path: Path, split_name: str, db_value: str | None) -> pd.
     return frame.reset_index(drop=True)
 
 
-# ---------------------------------------------------------------------------
-# 3. AUDIO PATH RESOLUTION AND FEATURE EXTRACTION
-# ---------------------------------------------------------------------------
 def build_audio_index(root: Path) -> dict[str, list[Path]]:
     """Index audio basenames once so relative CSV paths can be resolved safely."""
     audio_extensions = {".wav", ".flac", ".ogg", ".mp3"}
@@ -187,19 +167,16 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
     compute waveform, short-time energy, spectral, and MFCC descriptors.
     Each frame-wise descriptor is summarized by its mean and standard deviation.
     """
-    # librosa performs decoding, mono conversion, and resampling in one step.
-    # The same policy is applied to every file so feature values are comparable.
+# Use the same mono conversion and sample rate for every recording.
     y, sr = librosa.load(str(audio_path), sr=TARGET_SAMPLE_RATE, mono=True)
     if y.size == 0:
         raise ValueError("Audio file contains no samples")
 
-    # Very short files can cause edge cases in STFT / delta calculations.
-    # Padding keeps the signal valid without changing its original content.
+# Pad very short clips to keep STFT and delta calculations defined.
     minimum_length = N_FFT
     if y.size < minimum_length:
         y = np.pad(y, (0, minimum_length - y.size))
 
-    # Time-domain summaries describe amplitude and waveform behaviour.
     peak = float(np.max(np.abs(y)))
     global_rms = float(np.sqrt(np.mean(np.square(y)) + EPS))
     features: dict[str, float] = {
@@ -211,14 +188,12 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
         "wave_crest_factor": float(peak / (global_rms + EPS)),
     }
 
-    # Frame-level time descriptors.
     rms = librosa.feature.rms(y=y, frame_length=N_FFT, hop_length=HOP_LENGTH)[0]
     zcr = librosa.feature.zero_crossing_rate(y, frame_length=N_FFT,
                                               hop_length=HOP_LENGTH)[0]
     for name, values in (("rms", rms), ("zcr", zcr)):
         features[f"{name}_mean"], features[f"{name}_std"] = _mean_std(values)
 
-    # STFT magnitude gives a time-frequency representation for spectral features.
     magnitude = np.abs(librosa.stft(y, n_fft=N_FFT, hop_length=HOP_LENGTH)) + EPS
     centroid = librosa.feature.spectral_centroid(S=magnitude, sr=sr)[0]
     bandwidth = librosa.feature.spectral_bandwidth(S=magnitude, sr=sr)[0]
@@ -233,13 +208,13 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
     ):
         features[f"{name}_mean"], features[f"{name}_std"] = _mean_std(values)
 
-    # Spectral entropy summarizes how spread the spectral energy is across bins.
+# Entropy summarizes spectral power dispersion per frame.
     power = np.square(magnitude)
     probability = power / (np.sum(power, axis=0, keepdims=True) + EPS)
     entropy = -np.sum(probability * np.log(probability + EPS), axis=0)
     features["spectral_entropy_mean"], features["spectral_entropy_std"] = _mean_std(entropy)
 
-    # Spectral flux measures the frame-to-frame change in normalized spectra.
+# Flux measures changes between normalized spectra in adjacent frames.
     normalized = magnitude / (np.linalg.norm(magnitude, axis=0, keepdims=True) + EPS)
     if normalized.shape[1] > 1:
         flux = np.sum(np.square(np.diff(normalized, axis=1)), axis=0)
@@ -247,8 +222,7 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
         flux = np.array([0.0])
     features["spectral_flux_mean"], features["spectral_flux_std"] = _mean_std(flux)
 
-    # MFCCs describe the broad spectral envelope. They are descriptors, not
-    # direct physical measurements. We store mean and standard deviation per coefficient.
+# Store the mean and standard deviation of each MFCC coefficient.
     mfcc = librosa.feature.mfcc(
         y=y, sr=sr, n_mfcc=N_MFCC, n_fft=N_FFT, hop_length=HOP_LENGTH
     )
@@ -257,7 +231,6 @@ def extract_audio_features(audio_path: Path) -> dict[str, float]:
             mfcc[index]
         )
 
-    # Delta MFCCs describe changes in cepstral features over time.
     try:
         delta_mfcc = librosa.feature.delta(mfcc, order=1, mode="nearest")
         for index in range(N_MFCC):
@@ -292,8 +265,7 @@ def extract_partition(frame: pd.DataFrame, split_name: str,
                 TARGET_COL: float(row[TARGET_COL]),
                 **feature_row,
             }
-            # Carry a verified speaker/group ID through extraction so the
-            # internal ranking split can keep groups separate when available.
+# Preserve a documented group ID for group-aware feature ranking.
             if SPEAKER_COL is not None and SPEAKER_COL in row.index:
                 record["speaker_group"] = row[SPEAKER_COL]
             records.append(record)
@@ -321,9 +293,6 @@ def extract_partition(frame: pd.DataFrame, split_name: str,
     return result
 
 
-# ---------------------------------------------------------------------------
-# 4. METRICS AND SELECTION HELPERS
-# ---------------------------------------------------------------------------
 def safe_correlation(function: Any, observed: np.ndarray,
                      predicted: np.ndarray) -> float:
     """Return NaN rather than crashing when correlation is undefined."""
@@ -346,8 +315,7 @@ def statistical_screen(X_fit: pd.DataFrame, y_fit: pd.Series) -> tuple[list[str]
     f_values = np.nan_to_num(f_values, nan=0.0, posinf=0.0, neginf=0.0)
     mi_values = np.nan_to_num(mi_values, nan=0.0, posinf=0.0, neginf=0.0)
 
-    # Benjamini-Hochberg controls the expected false-discovery proportion
-    # across the many individual feature tests.
+# Adjust the feature-test p-values for multiple comparisons.
     q_values = multipletests(p_values, method="fdr_bh")[1]
     screen = pd.DataFrame({
         "feature": X_fit.columns,
@@ -358,8 +326,7 @@ def statistical_screen(X_fit: pd.DataFrame, y_fit: pd.Series) -> tuple[list[str]
     })
     screen = screen.sort_values("mutual_information", ascending=False).reset_index(drop=True)
 
-    # Greedy redundancy filter: keep high-MI features, but skip a candidate if
-    # it is strongly correlated with a feature already retained.
+# Keep high-MI features while filtering near-duplicates by Spearman correlation.
     correlation = X_fit.corr(method="spearman").abs().fillna(0.0)
     selected: list[str] = []
     for feature in screen["feature"]:
@@ -378,7 +345,6 @@ def statistical_screen(X_fit: pd.DataFrame, y_fit: pd.Series) -> tuple[list[str]
 def evaluate_regressor(name: str, model: Any, features: list[str],
                        X_train: pd.DataFrame, y_train: pd.Series,
                        X_val: pd.DataFrame, y_val: pd.Series) -> tuple[dict[str, Any], np.ndarray]:
-    """Fit one model, evaluate it, and record training/inference time."""
     start = time.perf_counter()
     model.fit(X_train[features], y_train)
     train_seconds = time.perf_counter() - start
@@ -404,14 +370,9 @@ def evaluate_regressor(name: str, model: Any, features: list[str],
     return record, predictions
 
 
-# ---------------------------------------------------------------------------
-# 5. MAIN EXPERIMENT
-# ---------------------------------------------------------------------------
 def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # This early audit catches incorrect paths and wrong CSV assumptions before
-    # the slow audio-processing stage begins.
     inspect_csv(TRAIN_CSV)
     if VAL_CSV.resolve() != TRAIN_CSV.resolve():
         inspect_csv(VAL_CSV)
@@ -423,13 +384,13 @@ def main() -> None:
     print("MOS summary (train):")
     print(train_meta[TARGET_COL].describe().to_string())
 
-    # Preserve the supplied partitions. Do not randomly merge train and validation.
+# Keep the supplied partitions separate.
     audio_index = build_audio_index(DATA_ROOT)
     print(f"Indexed {sum(map(len, audio_index.values())):,} audio files")
     train_features = extract_partition(train_meta, "train", audio_index)
     val_features = extract_partition(val_meta, "validation", audio_index)
 
-    # Align feature columns. Metadata identifiers and MOS are not model inputs.
+# Metadata identifiers and MOS are not model inputs.
     non_feature_columns = {"sample_id", "audio_path", TARGET_COL}
     non_feature_columns.update({"speaker_group"})
     feature_columns = sorted(
@@ -440,8 +401,7 @@ def main() -> None:
 
     X_train_raw = train_features[feature_columns].apply(pd.to_numeric, errors="coerce")
     X_val_raw = val_features[feature_columns].apply(pd.to_numeric, errors="coerce")
-    # Drop columns that are entirely missing in the training partition before
-    # fitting the imputer. This also keeps the feature-name alignment explicit.
+# Remove all-missing training columns before fitting the imputer.
     usable_columns = X_train_raw.columns[~X_train_raw.isna().all()].tolist()
     X_train_raw = X_train_raw[usable_columns]
     X_val_raw = X_val_raw[usable_columns]
@@ -449,12 +409,10 @@ def main() -> None:
     y_train = pd.to_numeric(train_features[TARGET_COL], errors="coerce")
     y_val = pd.to_numeric(val_features[TARGET_COL], errors="coerce")
 
-    # Split ONLY the official training partition for internal feature ranking.
-    # If a verified speaker ID column exists, use group separation instead of
-    # allowing clips from the same speaker into both internal subsets.
+# Rank features within the training set. Use group separation when a verified
+# speaker or source identifier is available.
     if SPEAKER_COL is not None and "speaker_group" in train_features.columns:
         groups = train_features["speaker_group"].reset_index(drop=True)
-        # If any clip has no group ID, stop rather than silently mixing groups.
         if len(groups) != len(X_train_raw) or groups.isna().any():
             raise ValueError("Speaker groups do not align with extracted clips. Set SPEAKER_COL=None or fix the metadata.")
         splitter = GroupShuffleSplit(n_splits=1, test_size=0.20, random_state=SEED)
@@ -469,10 +427,7 @@ def main() -> None:
     y_fit = y_train.iloc[fit_indices]
     y_rank = y_train.iloc[rank_indices]
 
-    # A feature can be present somewhere in the official training partition
-    # but still be entirely missing in this particular internal fit subset.
-    # Remove such columns before imputation. Apply the same column list to all
-    # partitions so the feature names and matrix columns remain aligned.
+# Keep columns aligned across ranking and evaluation partitions.
     selection_columns = X_fit_raw.columns[~X_fit_raw.isna().all()].tolist()
     if not selection_columns:
         raise RuntimeError("All candidate features are missing in the internal fit subset")
@@ -485,13 +440,11 @@ def main() -> None:
     X_val_raw = X_val_raw[selection_columns]
     feature_columns = selection_columns
 
-    # First fit an imputer on the internal fit subset for feature ranking.
     ranking_imputer = SimpleImputer(strategy="median")
     X_fit = pd.DataFrame(ranking_imputer.fit_transform(X_fit_raw), columns=feature_columns)
     X_rank = pd.DataFrame(ranking_imputer.transform(X_rank_raw), columns=feature_columns)
 
-    # Remove constant columns. They cannot help discriminate MOS levels and
-    # can cause undefined statistics or unhelpful splits.
+# Constant features cannot inform ranking or prediction.
     variable_columns = X_fit.columns[X_fit.var(axis=0) > 1e-12].tolist()
     X_fit = X_fit[variable_columns]
     X_rank = X_rank[variable_columns]
@@ -499,9 +452,7 @@ def main() -> None:
     stage_a_features, statistical_table = statistical_screen(X_fit, y_fit)
     statistical_table.to_csv(OUTPUT_DIR / "stage_a_statistical_screen.csv", index=False)
 
-    # Stage B: train a model on Stage A candidates, then ask how much its
-    # validation error changes when each feature is shuffled. This is a model
-    # attribution / reliance measure, not a causal explanation.
+# Permutation importance measures model reliance, not causal influence.
     xai_model = RandomForestRegressor(
         n_estimators=250, min_samples_leaf=2, n_jobs=-1, random_state=SEED
     )
@@ -521,8 +472,7 @@ def main() -> None:
         "permutation_importance_std": permutation.importances_std,
     }).sort_values("permutation_importance_mean", ascending=False)
 
-    # Optional SHAP global values add a second XAI view. The full workflow still
-    # runs when SHAP is not installed; permutation importance remains available.
+# SHAP is optional; permutation importance is still calculated without it.
     try:
         import shap  # optional dependency
         explainer = shap.TreeExplainer(xai_model)
@@ -539,8 +489,8 @@ def main() -> None:
 
     xai_table.to_csv(OUTPUT_DIR / "stage_b_xai_ranking.csv", index=False)
 
-    # Combine ranks rather than raw scores because MI and permutation importance
-    # use different numerical scales. Lower mean rank indicates stronger support.
+# Average ranks because mutual information and permutation importance use
+# different scales. Lower rank indicates stronger support.
     stage_a_order = statistical_table.set_index("feature")["mutual_information"].rank(
         ascending=False, method="average"
     )
@@ -559,8 +509,7 @@ def main() -> None:
         "Combined Stage A + B": combined_order[:top_k],
     }
 
-    # Refit the imputer on the complete official training partition. Feature
-    # lists were already chosen without looking at the official validation set.
+# Refit preprocessing on the full training set after selecting features.
     final_imputer = SimpleImputer(strategy="median")
     X_train = pd.DataFrame(final_imputer.fit_transform(X_train_raw), columns=feature_columns)
     X_val = pd.DataFrame(final_imputer.transform(X_val_raw), columns=feature_columns)
@@ -580,8 +529,7 @@ def main() -> None:
         results.append(record)
         predictions_by_experiment[record["experiment"]] = prediction
 
-    # An RBF-SVR provides a second classical ML baseline. Standardization is
-    # important because MFCC and spectral features use different value ranges.
+# Standardize features before SVR because feature groups use different scales.
     svr_feature_list = subsets["Combined Stage A + B"]
     svr = make_pipeline(StandardScaler(), SVR(kernel="rbf", C=10.0, epsilon=0.1))
     record, prediction = evaluate_regressor(
@@ -594,8 +542,7 @@ def main() -> None:
     results_frame = pd.DataFrame(results).sort_values("MAE")
     results_frame.to_csv(OUTPUT_DIR / "validation_metrics.csv", index=False)
 
-    # Keep predictions with the matching audio IDs so every reported result can
-    # be traced back to a clip. Do not publish file paths containing private data.
+# Keep clip IDs for traceability without exporting local audio paths.
     prediction_frame = pd.DataFrame({
         "sample_id": val_features["sample_id"],
         "observed_mos": y_val,
@@ -604,7 +551,6 @@ def main() -> None:
         prediction_frame[name.replace(" | ", "_").replace(" ", "_")] = values
     prediction_frame.to_csv(OUTPUT_DIR / "validation_predictions.csv", index=False)
 
-    # Figure 1: compare validation MAE. Lower is better.
     fig, ax = plt.subplots(figsize=(10, 5))
     ordered = results_frame.sort_values("MAE", ascending=True)
     ax.barh(ordered["experiment"], ordered["MAE"])
@@ -615,7 +561,6 @@ def main() -> None:
     fig.savefig(OUTPUT_DIR / "feature_strategy_mae.png", dpi=220)
     plt.close(fig)
 
-    # Figure 2: observed vs predicted MOS for the best pilot model.
     best_name = results_frame.iloc[0]["experiment"]
     best_predictions = predictions_by_experiment[best_name]
     fig, ax = plt.subplots(figsize=(6, 6))
@@ -630,7 +575,6 @@ def main() -> None:
     fig.savefig(OUTPUT_DIR / "best_model_mos_scatter.png", dpi=220)
     plt.close(fig)
 
-    # Save experiment settings to make the run reproducible.
     run_info = {
         "target": TARGET_COL,
         "task": "MOS regression",
