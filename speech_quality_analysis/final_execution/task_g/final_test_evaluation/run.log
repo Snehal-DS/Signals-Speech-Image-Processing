@@ -1,0 +1,5 @@
+            dataset  n_clips  n_features      MAE     RMSE        R2     PLCC     SRCC
+     NISQA_TEST_FOR      240          74 0.684121 0.872539 -0.015003 0.433357 0.391718
+NISQA_TEST_LIVETALK      232          74 0.809654 1.012246 -0.162485 0.327546 0.297312
+    NISQA_TEST_P501      240          74 0.779994 0.989636  0.055086 0.521488 0.515831
+Saved once-only official test scores: speech_quality_analysis\final_execution\task_g\final_test_evaluation

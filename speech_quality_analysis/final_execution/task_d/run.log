@@ -1,0 +1,8 @@
+Baseline experiment complete: speech_quality_analysis\final_execution\task_d
+           model      MAE     RMSE       R2     PLCC     SRCC
+         SVR_RBF 0.705229 0.862176 0.441146 0.668798 0.674618
+           Ridge 0.728707 0.877840 0.420655 0.660061 0.664044
+    RandomForest 0.732735 0.882857 0.414014 0.650166 0.657814
+LinearRegression 0.733714 0.897542 0.394357 0.652953 0.660442
+GradientBoosting 0.735947 0.901417 0.389117 0.631912 0.630223
+Note: this is a pilot validation comparison, not an untouched final test result.

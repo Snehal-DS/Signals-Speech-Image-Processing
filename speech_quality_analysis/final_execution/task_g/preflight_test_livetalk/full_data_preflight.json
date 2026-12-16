@@ -1,0 +1,33 @@
+{
+  "train_shape": [
+    10000,
+    77
+  ],
+  "validation_shape": [
+    2500,
+    77
+  ],
+  "test_shape": [
+    232,
+    77
+  ],
+  "n_features": 74,
+  "train_validation_sample_id_overlap": 0,
+  "train_test_sample_id_overlap": 0,
+  "validation_test_sample_id_overlap": 0,
+  "target_ranges": {
+    "train": [
+      1.0,
+      5.0
+    ],
+    "validation": [
+      1.0,
+      5.0
+    ],
+    "test": [
+      1.0,
+      4.75
+    ]
+  },
+  "group_overlap": "NOT VERIFIED: no documented source/speaker grouping column supplied."
+}

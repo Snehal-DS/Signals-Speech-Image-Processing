@@ -1,0 +1,1 @@
+python scripts\06_full_data_preflight.py --data-dir final_execution/task_g/full_features --train-file train_features.csv --validation-file validation_features.csv --test-file test_for_features.csv --out-dir final_execution/task_g/preflight_test_for --target mos

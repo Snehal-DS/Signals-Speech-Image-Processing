@@ -1,0 +1,1 @@
+python -u final_execution\task_g\extract_full_partitions.py

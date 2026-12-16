@@ -1,0 +1,389 @@
+Training metadata found: <LOCAL_NISQA_CORPUS_PATH>\NISQA_TRAIN_SIM\NISQA_TRAIN_SIM_file.csv
+
+--- NISQA_TRAIN_SIM_file.csv ---
+Rows: 10,000
+Columns: ['db', 'con', 'file', 'con_description', 'filename_deg', 'filename_ref', 'source', 'lang', 'votes', 'mos', 'noi', 'col', 'dis', 'loud', 'noi_std', 'col_std', 'dis_std', 'loud_std', 'mos_std', 'filepath_deg', 'filepath_ref', 'filter', 'timeclipping', 'wbgn', 'p50mnru', 'bgn', 'clipping', 'arb_filter', 'asl_in', 'asl_out', 'codec1', 'codec2', 'codec3', 'plcMode1', 'plcMode2', 'plcMode3', 'wbgn_snr', 'bgn_snr', 'tc_fer', 'tc_nburst', 'cl_th', 'bp_low', 'bp_high', 'p50_q', 'bMode1', 'bMode2', 'bMode3', 'FER1', 'FER2', 'FER3', 'asl_in_level', 'asl_out_level']
+First three rows:
+             db  con  file con_description                               filename_deg                        filename_ref  source lang  votes  mos      noi      col      dis     loud  noi_std  col_std  dis_std  loud_std  mos_std                                                   filepath_deg                                            filepath_ref filter timeclipping wbgn p50mnru bgn clipping arb_filter asl_in asl_out codec1 codec2 codec3 plcMode1 plcMode2 plcMode3  wbgn_snr  bgn_snr  tc_fer  tc_nburst  cl_th  bp_low  bp_high  p50_q  bMode1  bMode2  bMode3  FER1  FER2  FER3  asl_in_level  asl_out_level
+NISQA_TRAIN_SIM  1.0     1       simulated c00001_3_640_2_7_001-ch6-speaker_seg49.wav 3_640_2_7_001-ch6-speaker_seg49.wav AusTalk   en    5.0  1.6 1.448340 3.800148 4.418986 3.046822 0.481258 1.017052 0.854869  1.181490 0.894427 NISQA_TRAIN_SIM/deg/c00001_3_640_2_7_001-ch6-speaker_seg49.wav NISQA_TRAIN_SIM/ref/3_640_2_7_001-ch6-speaker_seg49.wav      -            -    x       -   -        -          -      -       -      -      -      -        -        -        -  1.515152      NaN     NaN        NaN    NaN     NaN      NaN    NaN     NaN     NaN     NaN   NaN   NaN   NaN           NaN            NaN
+NISQA_TRAIN_SIM  2.0     2       simulated c00002_1_319_2_7_001-ch6-speaker_seg63.wav 1_319_2_7_001-ch6-speaker_seg63.wav AusTalk   en    5.0  1.6 1.230793 3.436207 4.251038 2.572295 0.327156 1.588376 0.885480  1.566098 0.894427 NISQA_TRAIN_SIM/deg/c00002_1_319_2_7_001-ch6-speaker_seg63.wav NISQA_TRAIN_SIM/ref/1_319_2_7_001-ch6-speaker_seg63.wav      -            -    x       -   -        -          -      -       -      -      -      -        -        -        -  7.575758      NaN     NaN        NaN    NaN     NaN      NaN    NaN     NaN     NaN     NaN   NaN   NaN   NaN           NaN            NaN
+NISQA_TRAIN_SIM  3.0     3       simulated c00003_3_864_2_7_001-ch6-speaker_seg91.wav 3_864_2_7_001-ch6-speaker_seg91.wav AusTalk   en    5.0  1.6 1.499323 3.532891 3.738763 3.175759 0.284915 1.401878 1.088683  1.531573 0.547723 NISQA_TRAIN_SIM/deg/c00003_3_864_2_7_001-ch6-speaker_seg91.wav NISQA_TRAIN_SIM/ref/3_864_2_7_001-ch6-speaker_seg91.wav      -            -    x       -   -        -          -      -       -      -      -      -        -        -        - 10.606061      NaN     NaN        NaN    NaN     NaN      NaN    NaN     NaN     NaN     NaN   NaN   NaN   NaN           NaN            NaN
+Missing values:
+FER3            9982
+bMode3          9899
+p50_q           9875
+tc_nburst       9845
+tc_fer          9845
+FER2            9795
+wbgn_snr        9572
+bp_low          9375
+cl_th           9239
+bp_high         9142
+bMode2          9124
+asl_in_level    8990
+Potential target columns: ['mos', 'noi', 'col', 'dis', 'loud']
+Selected train rows: 10,000
+train: processed 50/10000 metadata rows
+train: processed 100/10000 metadata rows
+train: processed 150/10000 metadata rows
+train: processed 200/10000 metadata rows
+train: processed 250/10000 metadata rows
+train: processed 300/10000 metadata rows
+train: processed 350/10000 metadata rows
+train: processed 400/10000 metadata rows
+train: processed 450/10000 metadata rows
+train: processed 500/10000 metadata rows
+train: processed 550/10000 metadata rows
+train: processed 600/10000 metadata rows
+train: processed 650/10000 metadata rows
+train: processed 700/10000 metadata rows
+train: processed 750/10000 metadata rows
+train: processed 800/10000 metadata rows
+train: processed 850/10000 metadata rows
+train: processed 900/10000 metadata rows
+train: processed 950/10000 metadata rows
+train: processed 1000/10000 metadata rows
+train: processed 1050/10000 metadata rows
+train: processed 1100/10000 metadata rows
+train: processed 1150/10000 metadata rows
+train: processed 1200/10000 metadata rows
+train: processed 1250/10000 metadata rows
+train: processed 1300/10000 metadata rows
+train: processed 1350/10000 metadata rows
+train: processed 1400/10000 metadata rows
+train: processed 1450/10000 metadata rows
+train: processed 1500/10000 metadata rows
+train: processed 1550/10000 metadata rows
+train: processed 1600/10000 metadata rows
+train: processed 1650/10000 metadata rows
+train: processed 1700/10000 metadata rows
+train: processed 1750/10000 metadata rows
+train: processed 1800/10000 metadata rows
+train: processed 1850/10000 metadata rows
+train: processed 1900/10000 metadata rows
+train: processed 1950/10000 metadata rows
+train: processed 2000/10000 metadata rows
+train: processed 2050/10000 metadata rows
+train: processed 2100/10000 metadata rows
+train: processed 2150/10000 metadata rows
+train: processed 2200/10000 metadata rows
+train: processed 2250/10000 metadata rows
+train: processed 2300/10000 metadata rows
+train: processed 2350/10000 metadata rows
+train: processed 2400/10000 metadata rows
+train: processed 2450/10000 metadata rows
+train: processed 2500/10000 metadata rows
+train: processed 2550/10000 metadata rows
+train: processed 2600/10000 metadata rows
+train: processed 2650/10000 metadata rows
+train: processed 2700/10000 metadata rows
+train: processed 2750/10000 metadata rows
+train: processed 2800/10000 metadata rows
+train: processed 2850/10000 metadata rows
+train: processed 2900/10000 metadata rows
+train: processed 2950/10000 metadata rows
+train: processed 3000/10000 metadata rows
+train: processed 3050/10000 metadata rows
+train: processed 3100/10000 metadata rows
+train: processed 3150/10000 metadata rows
+train: processed 3200/10000 metadata rows
+train: processed 3250/10000 metadata rows
+train: processed 3300/10000 metadata rows
+train: processed 3350/10000 metadata rows
+train: processed 3400/10000 metadata rows
+train: processed 3450/10000 metadata rows
+train: processed 3500/10000 metadata rows
+train: processed 3550/10000 metadata rows
+train: processed 3600/10000 metadata rows
+train: processed 3650/10000 metadata rows
+train: processed 3700/10000 metadata rows
+train: processed 3750/10000 metadata rows
+train: processed 3800/10000 metadata rows
+train: processed 3850/10000 metadata rows
+train: processed 3900/10000 metadata rows
+train: processed 3950/10000 metadata rows
+train: processed 4000/10000 metadata rows
+train: processed 4050/10000 metadata rows
+train: processed 4100/10000 metadata rows
+train: processed 4150/10000 metadata rows
+train: processed 4200/10000 metadata rows
+train: processed 4250/10000 metadata rows
+train: processed 4300/10000 metadata rows
+train: processed 4350/10000 metadata rows
+train: processed 4400/10000 metadata rows
+train: processed 4450/10000 metadata rows
+train: processed 4500/10000 metadata rows
+train: processed 4550/10000 metadata rows
+train: processed 4600/10000 metadata rows
+train: processed 4650/10000 metadata rows
+train: processed 4700/10000 metadata rows
+train: processed 4750/10000 metadata rows
+train: processed 4800/10000 metadata rows
+train: processed 4850/10000 metadata rows
+train: processed 4900/10000 metadata rows
+train: processed 4950/10000 metadata rows
+train: processed 5000/10000 metadata rows
+train: processed 5050/10000 metadata rows
+train: processed 5100/10000 metadata rows
+train: processed 5150/10000 metadata rows
+train: processed 5200/10000 metadata rows
+train: processed 5250/10000 metadata rows
+train: processed 5300/10000 metadata rows
+train: processed 5350/10000 metadata rows
+train: processed 5400/10000 metadata rows
+train: processed 5450/10000 metadata rows
+train: processed 5500/10000 metadata rows
+train: processed 5550/10000 metadata rows
+train: processed 5600/10000 metadata rows
+train: processed 5650/10000 metadata rows
+train: processed 5700/10000 metadata rows
+train: processed 5750/10000 metadata rows
+train: processed 5800/10000 metadata rows
+train: processed 5850/10000 metadata rows
+train: processed 5900/10000 metadata rows
+train: processed 5950/10000 metadata rows
+train: processed 6000/10000 metadata rows
+train: processed 6050/10000 metadata rows
+train: processed 6100/10000 metadata rows
+train: processed 6150/10000 metadata rows
+train: processed 6200/10000 metadata rows
+train: processed 6250/10000 metadata rows
+train: processed 6300/10000 metadata rows
+train: processed 6350/10000 metadata rows
+train: processed 6400/10000 metadata rows
+train: processed 6450/10000 metadata rows
+train: processed 6500/10000 metadata rows
+train: processed 6550/10000 metadata rows
+train: processed 6600/10000 metadata rows
+train: processed 6650/10000 metadata rows
+train: processed 6700/10000 metadata rows
+train: processed 6750/10000 metadata rows
+train: processed 6800/10000 metadata rows
+train: processed 6850/10000 metadata rows
+train: processed 6900/10000 metadata rows
+train: processed 6950/10000 metadata rows
+train: processed 7000/10000 metadata rows
+train: processed 7050/10000 metadata rows
+train: processed 7100/10000 metadata rows
+train: processed 7150/10000 metadata rows
+train: processed 7200/10000 metadata rows
+train: processed 7250/10000 metadata rows
+train: processed 7300/10000 metadata rows
+train: processed 7350/10000 metadata rows
+train: processed 7400/10000 metadata rows
+train: processed 7450/10000 metadata rows
+train: processed 7500/10000 metadata rows
+train: processed 7550/10000 metadata rows
+train: processed 7600/10000 metadata rows
+train: processed 7650/10000 metadata rows
+train: processed 7700/10000 metadata rows
+train: processed 7750/10000 metadata rows
+train: processed 7800/10000 metadata rows
+train: processed 7850/10000 metadata rows
+train: processed 7900/10000 metadata rows
+train: processed 7950/10000 metadata rows
+train: processed 8000/10000 metadata rows
+train: processed 8050/10000 metadata rows
+train: processed 8100/10000 metadata rows
+train: processed 8150/10000 metadata rows
+train: processed 8200/10000 metadata rows
+train: processed 8250/10000 metadata rows
+train: processed 8300/10000 metadata rows
+train: processed 8350/10000 metadata rows
+train: processed 8400/10000 metadata rows
+train: processed 8450/10000 metadata rows
+train: processed 8500/10000 metadata rows
+train: processed 8550/10000 metadata rows
+train: processed 8600/10000 metadata rows
+train: processed 8650/10000 metadata rows
+train: processed 8700/10000 metadata rows
+train: processed 8750/10000 metadata rows
+train: processed 8800/10000 metadata rows
+train: processed 8850/10000 metadata rows
+train: processed 8900/10000 metadata rows
+train: processed 8950/10000 metadata rows
+train: processed 9000/10000 metadata rows
+train: processed 9050/10000 metadata rows
+train: processed 9100/10000 metadata rows
+train: processed 9150/10000 metadata rows
+train: processed 9200/10000 metadata rows
+train: processed 9250/10000 metadata rows
+train: processed 9300/10000 metadata rows
+train: processed 9350/10000 metadata rows
+train: processed 9400/10000 metadata rows
+train: processed 9450/10000 metadata rows
+train: processed 9500/10000 metadata rows
+train: processed 9550/10000 metadata rows
+train: processed 9600/10000 metadata rows
+train: processed 9650/10000 metadata rows
+train: processed 9700/10000 metadata rows
+train: processed 9750/10000 metadata rows
+train: processed 9800/10000 metadata rows
+train: processed 9850/10000 metadata rows
+train: processed 9900/10000 metadata rows
+train: processed 9950/10000 metadata rows
+train: processed 10000/10000 metadata rows
+train: extracted 10000 clips and 74 features
+
+--- NISQA_VAL_SIM_file.csv ---
+Rows: 2,500
+Columns: ['db', 'con', 'file', 'con_description', 'filename_deg', 'filename_ref', 'source', 'lang', 'votes', 'mos', 'noi', 'col', 'dis', 'loud', 'noi_std', 'col_std', 'dis_std', 'loud_std', 'mos_std', 'filepath_deg', 'filepath_ref', 'filter', 'timeclipping', 'wbgn', 'p50mnru', 'bgn', 'clipping', 'arb_filter', 'asl_in', 'asl_out', 'codec1', 'codec2', 'codec3', 'plcMode1', 'plcMode2', 'plcMode3', 'wbgn_snr', 'bgn_snr', 'tc_fer', 'tc_nburst', 'cl_th', 'bp_low', 'bp_high', 'p50_q', 'bMode1', 'bMode2', 'bMode3', 'FER1', 'FER2', 'FER3', 'asl_in_level', 'asl_out_level']
+First three rows:
+           db  con  file con_description                                      filename_deg                                filename_ref  source lang  votes  mos      noi      col      dis     loud  noi_std  col_std  dis_std  loud_std  mos_std                                                        filepath_deg                                                  filepath_ref filter timeclipping wbgn p50mnru bgn clipping arb_filter asl_in asl_out codec1 codec2 codec3 plcMode1 plcMode2 plcMode3  wbgn_snr  bgn_snr  tc_fer  tc_nburst  cl_th  bp_low  bp_high  p50_q  bMode1  bMode2  bMode3  FER1  FER2  FER3  asl_in_level  asl_out_level
+NISQA_VAL_SIM  1.0     1       simulated        c0001_3_1026_2_7_001-ch6-speaker_seg58.wav        3_1026_2_7_001-ch6-speaker_seg58.wav AusTalk   en    5.0  2.8 1.953877 4.082480 4.436293 3.870564 1.127605 0.664544 0.323115  0.692083 0.447214        NISQA_VAL_SIM/deg/c0001_3_1026_2_7_001-ch6-speaker_seg58.wav        NISQA_VAL_SIM/ref/3_1026_2_7_001-ch6-speaker_seg58.wav      -            -    x       -   -        -          -      -       -      -      -      -        -        -        - 16.666667      NaN     NaN        NaN    NaN     NaN      NaN    NaN     NaN     NaN     NaN   NaN   NaN   NaN           NaN            NaN
+NISQA_VAL_SIM  2.0     2       simulated  c0002_book_02113_chp_0007_reader_01566_6_seg.wav  book_02113_chp_0007_reader_01566_6_seg.wav     DNS   en    5.0  3.6 2.250640 4.078362 4.235837 3.963953 0.715195 0.567495 0.622983  0.563123 1.140175  NISQA_VAL_SIM/deg/c0002_book_02113_chp_0007_reader_01566_6_seg.wav  NISQA_VAL_SIM/ref/book_02113_chp_0007_reader_01566_6_seg.wav      -            -    x       -   -        -          -      -       -      -      -      -        -        -        - 27.777778      NaN     NaN        NaN    NaN     NaN      NaN    NaN     NaN     NaN     NaN   NaN   NaN   NaN           NaN            NaN
+NISQA_VAL_SIM  3.0     3       simulated c0003_book_09928_chp_0007_reader_03595_42_seg.wav book_09928_chp_0007_reader_03595_42_seg.wav     DNS   en    5.0  3.8 3.429690 3.358074 4.224694 4.040861 0.998440 0.795536 1.043020  0.792756 0.447214 NISQA_VAL_SIM/deg/c0003_book_09928_chp_0007_reader_03595_42_seg.wav NISQA_VAL_SIM/ref/book_09928_chp_0007_reader_03595_42_seg.wav      -            -    x       -   -        -          -      -       -      -      -      -        -        -        - 38.888889      NaN     NaN        NaN    NaN     NaN      NaN    NaN     NaN     NaN     NaN   NaN   NaN   NaN           NaN            NaN
+Missing values:
+FER3             2494
+p50_q            2473
+tc_fer           2471
+tc_nburst        2471
+FER2             2466
+bMode3           2445
+bp_low           2406
+wbgn_snr         2384
+cl_th            2374
+bp_high          2360
+asl_in_level     2310
+asl_out_level    2259
+Potential target columns: ['mos', 'noi', 'col', 'dis', 'loud']
+Selected validation rows: 2,500
+validation: processed 50/2500 metadata rows
+validation: processed 100/2500 metadata rows
+validation: processed 150/2500 metadata rows
+validation: processed 200/2500 metadata rows
+validation: processed 250/2500 metadata rows
+validation: processed 300/2500 metadata rows
+validation: processed 350/2500 metadata rows
+validation: processed 400/2500 metadata rows
+validation: processed 450/2500 metadata rows
+validation: processed 500/2500 metadata rows
+validation: processed 550/2500 metadata rows
+validation: processed 600/2500 metadata rows
+validation: processed 650/2500 metadata rows
+validation: processed 700/2500 metadata rows
+validation: processed 750/2500 metadata rows
+validation: processed 800/2500 metadata rows
+validation: processed 850/2500 metadata rows
+validation: processed 900/2500 metadata rows
+validation: processed 950/2500 metadata rows
+validation: processed 1000/2500 metadata rows
+validation: processed 1050/2500 metadata rows
+validation: processed 1100/2500 metadata rows
+validation: processed 1150/2500 metadata rows
+validation: processed 1200/2500 metadata rows
+validation: processed 1250/2500 metadata rows
+validation: processed 1300/2500 metadata rows
+validation: processed 1350/2500 metadata rows
+validation: processed 1400/2500 metadata rows
+validation: processed 1450/2500 metadata rows
+validation: processed 1500/2500 metadata rows
+validation: processed 1550/2500 metadata rows
+validation: processed 1600/2500 metadata rows
+validation: processed 1650/2500 metadata rows
+validation: processed 1700/2500 metadata rows
+validation: processed 1750/2500 metadata rows
+validation: processed 1800/2500 metadata rows
+validation: processed 1850/2500 metadata rows
+validation: processed 1900/2500 metadata rows
+validation: processed 1950/2500 metadata rows
+validation: processed 2000/2500 metadata rows
+validation: processed 2050/2500 metadata rows
+validation: processed 2100/2500 metadata rows
+validation: processed 2150/2500 metadata rows
+validation: processed 2200/2500 metadata rows
+validation: processed 2250/2500 metadata rows
+validation: processed 2300/2500 metadata rows
+validation: processed 2350/2500 metadata rows
+validation: processed 2400/2500 metadata rows
+validation: processed 2450/2500 metadata rows
+validation: processed 2500/2500 metadata rows
+validation: extracted 2500 clips and 74 features
+
+--- NISQA_TEST_FOR_file.csv ---
+Rows: 240
+Columns: ['db', 'con', 'file', 'con_description', 'filename_deg', 'filename_ref', 'source', 'lang', 'votes', 'mos', 'noi', 'col', 'dis', 'loud', 'noi_std', 'col_std', 'dis_std', 'loud_std', 'mos_std', 'filepath_deg', 'filepath_ref']
+First three rows:
+            db  con  file        con_description                 filename_deg          filename_ref source lang  votes      mos      noi      col      dis     loud  noi_std  col_std  dis_std  loud_std  mos_std                                    filepath_deg                             filepath_ref
+NISQA_TEST_FOR    1     1 Anchor: Fullband clean c00001_for_cnv_m_0103_01.wav for_cnv_m_0103_01.wav    FOR   en     26 4.346154 4.314158 4.189403 4.405050 4.397604 0.713027 0.784720 0.616300  0.647064 0.797110 NISQA_TEST_FOR/deg/c00001_for_cnv_m_0103_01.wav NISQA_TEST_FOR/ref/for_cnv_m_0103_01.wav
+NISQA_TEST_FOR    1     2 Anchor: Fullband clean c00001_for_cnv_m_1035_02.wav for_cnv_m_1035_02.wav    FOR   en     31 4.516129 4.325110 4.290818 4.146045 4.359024 0.563135 0.651041 0.842191  0.670296 0.569852 NISQA_TEST_FOR/deg/c00001_for_cnv_m_1035_02.wav NISQA_TEST_FOR/ref/for_cnv_m_1035_02.wav
+NISQA_TEST_FOR    1     3 Anchor: Fullband clean c00001_for_cnv_f_0104_02.wav for_cnv_f_0104_02.wav    FOR   en     28 4.321429 4.423564 4.252780 3.968875 4.333607 0.683793 0.935352 1.199506  0.915960 0.772374 NISQA_TEST_FOR/deg/c00001_for_cnv_f_0104_02.wav NISQA_TEST_FOR/ref/for_cnv_f_0104_02.wav
+Missing values:
+db                 0
+con                0
+file               0
+con_description    0
+filename_deg       0
+filename_ref       0
+source             0
+lang               0
+votes              0
+mos                0
+noi                0
+col                0
+Potential target columns: ['mos', 'noi', 'col', 'dis', 'loud']
+Selected test_for rows: 240
+test_for: processed 50/240 metadata rows
+test_for: processed 100/240 metadata rows
+test_for: processed 150/240 metadata rows
+test_for: processed 200/240 metadata rows
+test_for: extracted 240 clips and 74 features
+
+--- NISQA_TEST_LIVETALK_file.csv ---
+Rows: 232
+Columns: ['db', 'con', 'file', 'con_description', 'filename_deg', 'filename_ref', 'lang', 'votes', 'mos', 'noi', 'col', 'dis', 'loud', 'noi_std', 'col_std', 'dis_std', 'loud_std', 'mos_std', 'filepath_deg', 'filepath_ref']
+First three rows:
+                 db  con  file  con_description filename_deg  filename_ref lang  votes      mos      noi      col      dis     loud  noi_std  col_std  dis_std  loud_std  mos_std                       filepath_deg  filepath_ref
+NISQA_TEST_LIVETALK  1.0   1.0 Anchor: FB clean   c01_f1.wav           NaN   de   24.0 4.750000 4.470603 4.472342 4.636675 4.493784 0.686325 0.762935 0.412811  0.476239 0.675664 NISQA_TEST_LIVETALK/deg/c01_f1.wav           NaN
+NISQA_TEST_LIVETALK  1.0   2.0 Anchor: FB clean   c01_f2.wav           NaN   de   24.0 4.416667 3.281756 4.631869 4.605281 4.555160 1.350934 0.289069 0.455537  0.427371 0.653863 NISQA_TEST_LIVETALK/deg/c01_f2.wav           NaN
+NISQA_TEST_LIVETALK  1.0   3.0 Anchor: FB clean   c01_m1.wav           NaN   de   24.0 4.541667 4.106195 4.357828 4.596350 4.393928 1.030932 0.830710 0.576502  0.637561 0.658005 NISQA_TEST_LIVETALK/deg/c01_m1.wav           NaN
+Missing values:
+filepath_ref       232
+filename_ref       232
+db                   0
+con                  0
+con_description      0
+file                 0
+lang                 0
+filename_deg         0
+mos                  0
+noi                  0
+col                  0
+votes                0
+Potential target columns: ['mos', 'noi', 'col', 'dis', 'loud']
+Selected test_livetalk rows: 232
+test_livetalk: processed 50/232 metadata rows
+test_livetalk: processed 100/232 metadata rows
+test_livetalk: processed 150/232 metadata rows
+test_livetalk: processed 200/232 metadata rows
+test_livetalk: extracted 232 clips and 74 features
+
+--- NISQA_TEST_P501_file.csv ---
+Rows: 240
+Columns: ['db', 'con', 'file', 'con_description', 'filename_deg', 'filename_ref', 'lang', 'votes', 'mos', 'noi', 'col', 'dis', 'loud', 'noi_std', 'col_std', 'dis_std', 'loud_std', 'mos_std', 'filepath_deg', 'filepath_ref']
+First three rows:
+             db  con  file        con_description                        filename_deg                 filename_ref lang  votes      mos      noi      col      dis     loud  noi_std  col_std  dis_std  loud_std  mos_std                                            filepath_deg                                     filepath_ref
+NISQA_TEST_P501    1     1 Anchor: Fullband clean c00001_P501_C_english_f1_FB_48k.wav P501_C_english_f1_FB_48k.wav   en     32 4.687500 4.561285 4.387989 4.557221 4.527720 0.304509 0.468356 0.243909  0.268909 0.470929 NISQA_TEST_P501/deg/c00001_P501_C_english_f1_FB_48k.wav NISQA_TEST_P501/ref/P501_C_english_f1_FB_48k.wav
+NISQA_TEST_P501    1     2 Anchor: Fullband clean c00001_P501_C_english_f2_FB_48k.wav P501_C_english_f2_FB_48k.wav   en     26 4.615385 4.604629 4.473207 4.548470 4.559473 0.263714 0.518190 0.291761  0.481922 0.496139 NISQA_TEST_P501/deg/c00001_P501_C_english_f2_FB_48k.wav NISQA_TEST_P501/ref/P501_C_english_f2_FB_48k.wav
+NISQA_TEST_P501    1     3 Anchor: Fullband clean c00001_P501_C_english_m1_FB_48k.wav P501_C_english_m1_FB_48k.wav   en     24 4.833333 4.533467 4.598617 4.616329 4.608234 0.269949 0.179492 0.154724  0.180560 0.380693 NISQA_TEST_P501/deg/c00001_P501_C_english_m1_FB_48k.wav NISQA_TEST_P501/ref/P501_C_english_m1_FB_48k.wav
+Missing values:
+db                 0
+con                0
+file               0
+con_description    0
+filename_deg       0
+filename_ref       0
+lang               0
+votes              0
+mos                0
+noi                0
+col                0
+dis                0
+Potential target columns: ['mos', 'noi', 'col', 'dis', 'loud']
+Selected test_p501 rows: 240
+test_p501: processed 50/240 metadata rows
+test_p501: processed 100/240 metadata rows
+test_p501: processed 150/240 metadata rows
+test_p501: processed 200/240 metadata rows
+test_p501: extracted 240 clips and 74 features
+All requested official simulated development and available test partitions extracted.

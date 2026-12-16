@@ -112,26 +112,26 @@ Errors and correlations differ by dataset. R² is near zero or negative, indicat
 ```text
 .
 ├── README.md
-├── code/
+├── src/
 │   ├── 00_audit_nisqa.py             # Initial corpus/feature audit utility
-│   ├── 01_pilot_pipeline.py          # Original pilot feature and model pipeline
+│   ├── feature_extraction_and_baseline.py          # Original pilot feature and model pipeline
 │   └── find_nisqa_csv.py              # Locate NISQA metadata CSV files
-├── nisqa_outputs/                     # Earlier pilot outputs (duplicate snapshot)
-├── nisqa_research_starter/
+
+├── speech_quality_analysis/
 │   ├── README.md                      # Earlier starter-pack notes; see status caveat
 │   ├── requirements.txt
 │   ├── scripts/                       # Audit, EDA, baselines, XAI, subset, preflight
-│   ├── pilot_results/                 # 500/150 feature tables and pilot outputs
+│   ├── development_results/                 # 500/150 feature tables and development outputs
 │   ├── final_execution/
 │   │   ├── task_c/ ... task_f/        # Completed development analyses and records
 │   │   ├── task_g/full_features/      # Extracted feature CSVs for completed protocol
 │   │   └── task_g/final_test_evaluation/ # Frozen model, metrics, predictions
 │   └── submission/                    # Article drafts, audits, and verification notes
-└── Final - NISQA_Remaining_Execution_Pack/
-    └── NISQA_Remaining_Execution_Pack/ # Supplemental guidance and concepts
+└── supplementary_materials/
+    └── resources/                    # Supplemental guidance and concepts
 ```
 
-The `nisqa_research_starter/README.md` describes an earlier state when full-data Task G had not yet been run. The later run and its scope are documented in `nisqa_research_starter/final_execution/EXECUTION_REPORT.md` and the `task_g/` records. The two pilot-output locations are snapshots, not separate independent experiments.
+The `speech_quality_analysis/README.md` describes an earlier state when full-data Task G had not yet been run. The later run and its scope are documented in `speech_quality_analysis/final_execution/EXECUTION_REPORT.md` and the `task_g/` records. The included development outputs are preliminary results and not an independent test set.
 
 ## Setup and execution
 
@@ -147,7 +147,7 @@ Create an environment and install the analysis requirements:
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r nisqa_research_starter/requirements.txt
+python -m pip install -r speech_quality_analysis/requirements.txt
 ```
 
 The recorded full-audio extractor additionally uses `librosa` (recorded version 1.0.0). Install it if needed:
@@ -156,25 +156,25 @@ The recorded full-audio extractor additionally uses `librosa` (recorded version 
 python -m pip install librosa
 ```
 
-The checked-in pilot feature CSVs allow the development analyses to run without the audio corpus. From the repository root, enter the starter directory:
+The checked-in included development feature CSVs allow the development analyses to run without the audio corpus. From the repository root, enter the analysis directory:
 
 ```powershell
-Set-Location nisqa_research_starter
+Set-Location speech_quality_analysis
 ```
 
-Run the analysis sequence (these commands target the included `pilot_results` tables):
+Run the analysis sequence (these commands target the included `development_results` tables):
 
 ```powershell
-python scripts\01_dataset_audit.py --data-dir pilot_results --out-dir final_execution\task_b
-python scripts\02_eda_statistics.py --data-dir pilot_results --train-file train_features.csv --validation-file validation_features.csv --out-dir final_execution\task_c --target mos --seed 42
-python scripts\03_baseline_models.py --data-dir pilot_results --train-file train_features.csv --validation-file validation_features.csv --out-dir final_execution\task_d --target mos --seed 42
-python scripts\04_xai_all_features.py --data-dir pilot_results --train-file train_features.csv --out-dir final_execution\task_e --target mos --seed 42 --max-explain 200
-python scripts\05_feature_subset_experiments.py --data-dir pilot_results --train-file train_features.csv --validation-file validation_features.csv --stat-file final_execution\task_c\stage_c_statistical_ranking.csv --xai-file final_execution\task_e\stage_e_xai_ranking_all_features.csv --out-dir final_execution\task_f --target mos --seed 42
+python scripts\01_dataset_audit.py --data-dir development_results --out-dir final_execution\task_b
+python scripts\02_eda_statistics.py --data-dir development_results --train-file train_features.csv --validation-file validation_features.csv --out-dir final_execution\task_c --target mos --seed 42
+python scripts\03_baseline_models.py --data-dir development_results --train-file train_features.csv --validation-file validation_features.csv --out-dir final_execution\task_d --target mos --seed 42
+python scripts\04_xai_all_features.py --data-dir development_results --train-file train_features.csv --out-dir final_execution\task_e --target mos --seed 42 --max-explain 200
+python scripts\05_feature_subset_experiments.py --data-dir development_results --train-file train_features.csv --validation-file validation_features.csv --stat-file final_execution\task_c\stage_c_statistical_ranking.csv --xai-file final_execution\task_e\stage_e_xai_ranking_all_features.csv --out-dir final_execution\task_f --target mos --seed 42
 ```
 
-These commands reproduce the included pilot analysis workflow from its CSV inputs. They write to the existing recorded output locations, so copy or change `--out-dir` values if you want to preserve the committed run artifacts. The exact historical commands and configurations are recorded in each task folder.
+These commands reproduce the included development analysis workflow from its CSV inputs. They write to the existing recorded output locations, so copy or change `--out-dir` values if you want to preserve the committed run artifacts. The exact historical commands and configurations are recorded in each task folder.
 
-The full extraction/evaluation scripts under `final_execution/task_g/` contain paths tied to the original local corpus location and are execution records, not drop-in commands for another computer. To reproduce Task G, obtain the corpus, update the metadata/audio root and output paths in `extract_full_partitions.py` and the evaluation configuration for your local environment, verify the corpus metadata paths, then run from `nisqa_research_starter`:
+The full extraction/evaluation scripts under `final_execution/task_g/` contain paths tied to the original local corpus location and are execution records, not drop-in commands for another computer. To reproduce Task G, obtain the corpus, update the metadata/audio root and output paths in `extract_full_partitions.py` and the evaluation configuration for your local environment, verify the corpus metadata paths, then run from `speech_quality_analysis`:
 
 ```powershell
 python final_execution\task_g\extract_full_partitions.py

@@ -1,0 +1,820 @@
+                                                     Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+
+Statistical Screening and Explainable Feature
+Ranking for Non-Intrusive Speech-Quality
+MOS Regression: A Preliminary NISQA Pilot
+Study
+Rachel Grajeda¹, Snehal Nalagotla¹
+¹ JW Kim College of Future Studies, Woosong University, Daejeon, South Korea
+Correspondence: [Corresponding author email]
+
+  Draft status. This is a course-presentation draft. Every number in it comes from a small pilot on
+  simulated data, so please read the results as pilot results, not as full-corpus or final test-set results.
+  Bracketed fields still need filling in before any formal submission.
+
+
+
+Keywords
+non-intrusive speech quality assessment; mean opinion score; NISQA; acoustic feature selection;
+statistical screening; explainable artificial intelligence; speech-quality regression
+
+
+Abstract
+Speech quality can slip at almost every step between a microphone and a listener: in recording,
+coding, transmission, and the calling software itself. Non-intrusive assessment tries to estimate
+how good a clip sounds from the received signal alone, with no clean reference to compare
+against. In this pilot we asked whether a two-step screening process, statistical tests first and
+explainable-AI (XAI) rankings second, can shrink a large pool of acoustic features into a compact
+set for predicting the continuous mean opinion score (MOS).
+We extracted 74 acoustic descriptors at 16 kHz from 500 training clips (NISQA_TRAIN_SIM)
+and 150 validation clips (NISQA_VAL_SIM). Stage A screened them with regression F-statistics,
+Benjamini–Hochberg false-discovery-rate adjustment, and mutual information. Stage B ranked
+the 40 Stage A survivors with Random Forest permutation importance and mean absolute SHAP
+values. Random Forest (RF) and radial-basis-function Support Vector Regression (SVR) models
+were then compared using all 74 features and several 20-feature subsets.
+The 74-feature RF performed best (MAE = 0.7335, RMSE = 0.8858, R² = 0.4101, PLCC = 0.6469,
+SRCC = 0.6529). The 20-feature RF models were slightly worse, with MAEs between 0.7591 and
+0.7653, and the 20-feature SVR reached 0.7896. Cutting the input by about 73% therefore cost
+a few percent of MAE and did not improve accuracy. The pilot shows a trade-off between
+compactness and error; it does not show that the selected features are optimal. It uses simulated
+subsets only, has no untouched test set, and has not verified speaker or source independence.
+The next steps are a training-only exploratory analysis, metadata checks, larger experiments,
+and separate evaluation on held-out and live data.
+In subsequent full-corpus experiments, an extended pilot comparison across 30 feature-subset
+and model configurations confirmed that all-feature RBF-SVR (MAE = 0.7052) outperformed
+the best reduced-feature SVR (56 features, MAE = 0.7162), indicating that feature reduction
+did not improve predictive accuracy. A frozen all-feature RBF-SVR trained on all 12,500
+simulated development clips (10,000 NISQA_TRAIN_SIM and 2,500 NISQA_VAL_SIM) was
+then evaluated separately on three official test partitions: NISQA_TEST_FOR (240 clips, MAE
+
+
+                              First draft · Preliminary NISQA pilot study | Page 11
+                                                  Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+= 0.6841, RMSE = 0.8725, R² = -0.0150), NISQA_TEST_LIVETALK (232 clips, MAE = 0.8097,
+RMSE = 1.0122, R² = -0.1625), and NISQA_TEST_P501 (240 clips, MAE = 0.7800, RMSE =
+0.9896, R² = 0.0551). These results demonstrate modest rank correlation but weak or negative
+explained variance across domains, while speaker/source independence remains unverified.
+
+1. Introduction
+Most of us have been on a call where the words are clear but the audio is not: a hiss in the
+background, a muffled voice, a dropout in the middle of a sentence. Problems like these can come
+from the microphone, the codec, the network, or the conferencing software, and listeners notice
+them even when they understand every word. The usual way to put a number on the experience
+is the mean opinion score (MOS), an average of listener ratings on a five-point scale. Ratings
+from people remain the gold standard, but they are slow and costly to collect, and nobody can
+run a listening test on every recording or every call.
+Non-intrusive speech quality assessment tries to fill that gap by predicting quality from the
+received signal alone, without the clean original for comparison. NISQA, a deep model that
+predicts overall quality together with noisiness, coloration, discontinuity, and loudness, is a well-
+known example (Mittag et al., 2021). The ConferencingSpeech 2022 challenge then moved the
+problem toward online meetings, where noise, reverberation, and packet loss all play a part (Yi
+et al., 2022), and a recent survey describes a field that now mixes classical signal-processing
+methods with learned ones (Shen et al., 2024).
+Our project asks a smaller, more hands-on question. If each clip is described by a table of hand-
+crafted acoustic features, do we need all of them? A longer table is not automatically a better
+one. Some features say little about quality, some repeat each other at different scales, and a
+large set makes a model harder to inspect and more expensive to run. Feature selection can
+therefore do two jobs at once. It can point to the acoustic measurements most tied to perceived
+quality, and it can show whether a smaller set predicts nearly as well.
+We tried a two-stage approach on the NISQA corpus. Stage A screens features with statistical
+evidence. Stage B asks a fitted model which of the surviving features it actually relies on, using
+explainability tools. We then compare a 74-feature baseline with 20-feature subsets. Two
+questions guide the pilot: can a 20-feature subset come close to the full feature table, and do the
+statistical and model-based rankings tell the same story or complementary ones? This article
+reports only the first, small, simulated-data run. MOS is treated as a continuous target, so this
+is a regression study and not a classification one.
+
+
+2. Related Work and Research Gap
+2.1 Related work
+Speech quality is traditionally judged by listeners and summarised as a mean opinion score,
+with the test procedures set out in ITU-T Recommendation P.800 (ITU-T, 1996). Because
+listening tests cannot cover every call, objective metrics were developed. Intrusive metrics need
+the clean original and so cannot be used on a received call. The first standardised single-ended
+method, ITU-T P.563, estimates quality from signal-based parameters of the received speech
+alone (Malfait et al., 2006). Later work noted that it was designed for narrow-band applications
+and handles only a limited range of impairments (Reddy et al., 2021).
+Deep learning then became the main route to non-intrusive prediction. Quality-Net used a
+bidirectional LSTM to predict the quality of enhanced speech frame by frame (Fu et al., 2018),
+and MOSNet applied convolutional and recurrent networks to predict MOS for voice conversion
+(Lo et al., 2019). Gamper et al. (2019) trained a convolutional network for both intrusive and
+
+
+                           First draft · Preliminary NISQA pilot study | Page 22
+                                                  Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+non-intrusive quality assessment, and DNSMOS used a multi-stage self-teaching scheme to
+evaluate noise suppressors (Reddy et al., 2021). NISQA extended the task to four quality
+dimensions and released a large crowdsourced corpus (Mittag et al., 2021), the
+ConferencingSpeech 2022 challenge targeted online meetings (Yi et al., 2022), and a recent
+survey maps the field (Shen et al., 2024). Audio large language models have since been trained
+on NISQA ratings to describe speech quality in words (Chen et al., 2025). These systems predict
+well, but they learn their own representations, so they say little about which measurable
+acoustic properties drive a score.
+Feature selection is a long-standing topic in machine learning (Guyon and Elisseeff, 2003; Li et
+al., 2017). Filter methods score each feature on its own with a statistical test or an information
+measure, and when hundreds of features are tested at once the false discovery rate must be
+controlled (Benjamini and Hochberg, 1995). Mutual information gives a model-free score that
+can capture non-linear links to the target (Kraskov et al., 2004). Model-based explainability asks
+a different question: how much does a fitted model rely on each feature? Permutation importance
+measures the loss in accuracy when a feature is shuffled (Breiman, 2001), and SHAP attributes
+each prediction to the features that produced it (Lundberg and Lee, 2017), with an efficient
+version for tree ensembles (Lundberg et al., 2020). Importance scores can be misleading when
+features are correlated (Strobl et al., 2008), which is a reason to screen out redundancy before
+ranking. How consistently a method picks the same features across data samples is a separate
+property that should also be reported (Nogueira et al., 2018).
+Several studies in speech emotion recognition have applied these ideas. Amjad et al. (2021) and
+Farooq et al. (2020) selected among features extracted by a pretrained convolutional network,
+the latter with correlation-based selection, and Altheneyan and Alhadlaq (2025) compared
+correlation-based filtering, mutual information, and recursive feature elimination for emotion
+recognition. Nfissi et al. (2024) used Shapley values inside an iterative loop that refines the
+feature set. In the studies we reviewed, this kind of selection has been applied mainly to emotion
+rather than to speech quality, and we did not find one that combines statistical screening with
+explainability ranking for continuous MOS prediction.
+The descriptors and tools in this study are standard. Mel-frequency cepstral coefficients
+summarise the short-term spectrum (Davis and Mermelstein, 1980), features were extracted
+with librosa (McFee et al., 2015), and the Random Forest and Support Vector Regression models
+come from scikit-learn (Pedregosa et al., 2011; Drucker et al., 1997).
+
+2.2 Research gap
+Four gaps stand out from the work above. First, the strongest non-intrusive predictors are deep
+networks that learn their own representations, and a compact, interpretable feature-based
+alternative is rarely benchmarked against them or inspected for which acoustic properties
+matter. Second, in the feature-selection studies we reviewed, statistical screening and model-
+based explainability are mostly used apart: filter or correlation-based selection in some, and
+Shapley values inside a loop in another. All of them target emotion classes and not a continuous
+quality score. Third, the evaluation of selected features is often thin. How stable the chosen
+subset is across data samples, and whether it holds for unseen speakers, are seldom checked
+together with accuracy. Fourth, the cost side of using fewer features is rarely measured end to
+end. In our own pilot, prediction time barely changed when the input fell from 74 to 20 features,
+so extraction time and model size also need to be measured.
+This pilot addresses the first two gaps on a small simulated sample, and it sets up the evaluation
+that the third and fourth require. These gaps come from the papers we have read and must be
+
+
+
+                           First draft · Preliminary NISQA pilot study | Page 33
+                                                  Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+checked against a full literature search before submission. We therefore describe them as
+working gaps, not as claims of novelty.
+
+
+3. Data and Methods
+3.1 Task and block diagram
+Each audio clip is one observation. Its predictors are numeric acoustic descriptors, and its target
+is the MOS stored in the NISQA metadata. We kept MOS continuous instead of cutting it into
+quality classes, partly because the corpus defines no such class boundaries and partly because a
+continuous target lets us measure error directly in MOS points.
+Figure 1 shows the whole pipeline. Clips are loaded, converted to mono, resampled, and
+summarised as 74 features. From there the work splits into two paths. The baseline path feeds
+all 74 features straight into a Random Forest. The reduced path goes through Stage A and Stage
+B first and then trains models on 20-feature subsets. Both paths are scored on the same
+validation clips.
+
+
+
+
+                           First draft · Preliminary NISQA pilot study | Page 44
+                                                     Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+
+Figure 1. The pilot pipeline as implemented. Stage B ranks only the 40 candidates that survive Stage A, and the
+full-feature baseline skips selection entirely. All data come from simulated NISQA subsets, so every downstream
+result is preliminary.
+
+3.2 Data
+We used the simulated partitions of the NISQA Speech Quality Corpus (Mittag, 2021). The pilot
+feature tables hold 500 clips from NISQA_TRAIN_SIM and 150 clips from NISQA_VAL_SIM.
+Every clip was decoded as mono and resampled to 16 kHz so that all files went through identical
+extraction settings. The 16 kHz figure is a processing choice, not a statement about the original
+recordings. The target column is mos, on a 1.0 to 5.0 scale. Table 1 summarises the two subsets.
+
+
+
+
+                              First draft · Preliminary NISQA pilot study | Page 55
+                                                        Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+Table 1. Pilot split summary. Each feature table has sample_id, audio_path, mos, and 74 numeric predictors.
+
+ Pilot component                                        Training                               Validation
+
+ Simulated partition                                NISQA_TRAIN_SIM                        NISQA_VAL_SIM
+
+ Clips in pilot table                                      500                                     150
+
+ Table columns                                              77                                     77
+ Target                                              Continuous MOS                         Continuous MOS
+
+ MOS range                                                1.0–5.0                                1.0–5.0
+ MOS mean ± SD                                          3.03 ± 1.07                            3.06 ± 1.16
+ Distinct MOS values                                        62                                     41
+
+
+
+3.3 Integrity checks
+Before any modelling we audited both tables. The audit looked for missing cells, exact duplicate
+rows, infinite or non-numeric predictor values, MOS outside the 1 to 5 range, misaligned
+columns, and overlap between training and validation by sample ID or audio path. It found
+nothing: no missing cells, no duplicates, no invalid numbers, and no shared IDs, paths, or file
+names. Both tables carry the same 74 predictor columns, matched by name rather than by
+position.
+What the audit could not do is tell us whether different clips come from the same speaker or
+source recording, because no verified group identifier was available. We therefore record speaker
+and source independence as not verified (Table 2).
+Table 2. Summary of the pilot data-integrity audit.
+
+ Audit check                Observed result                           What it means
+ Missing values             0 cells in each split                     No missing-value handling was needed.
+
+ Exact duplicate rows       0 in each split                           No repeated feature-table rows.
+
+ Invalid numeric values     0 infinite or non-numeric                 All 74 predictors passed the numeric check.
+
+ Train–validation overlap   0 sample IDs; 0 path or basename          No direct sample or path leakage was detected.
+                            matches
+
+ Feature alignment          77 columns in both splits                 Aligned by column name, not by row position.
+ Speaker/source             Not verified                              Metadata-based group checking is still needed.
+ independence
+
+ Dataset scope              Simulated subsets only                    Live data and an untouched test set were not
+                                                                      evaluated.
+
+
+
+3.4 Acoustic features
+The extractor turns each variable-length recording into one fixed-length row. It loads the clip as
+mono at 16 kHz, computes a few whole-signal waveform summaries, and then measures frame-
+level and spectral descriptors using a 2,048-sample frame and a 512-sample hop. Thirteen
+MFCC coefficients and their deltas are included. Each frame-level measure is summarised by
+its mean and standard deviation across the clip, which gives the 74 descriptors listed by family
+in Table 3.
+
+
+
+
+                              First draft · Preliminary NISQA pilot study | Page 66
+                                                       Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+Table 3. Acoustic feature families. Coefficient-level definitions and exact column names should be checked
+against the extraction script before submission.
+
+ Family                    n        Examples                                    What it describes
+ Waveform / amplitude      6        wave_mean, wave_std, wave_peak,             Overall amplitude distribution and
+                                    wave_global_rms, wave_crest_factor          signal size.
+ Frame energy and          4        rms_mean, rms_std, zcr_mean, zcr_std        Short-time energy and how often the
+ crossings                                                                      waveform changes sign.
+
+ Spectral                  12       centroid, bandwidth, rolloff85, flatness,   Spectral shape, spread, noisiness,
+                                    entropy, flux (each as mean and std)        and frame-to-frame change.
+ MFCC                      26       13 coefficients, mean and std               A compact description of the spectral
+                                                                                envelope.
+
+ Delta-MFCC                26       Temporal differences of the 13 MFCCs,       How the cepstral shape changes over
+                                    mean and std                                time.
+
+
+
+3.5 Two-stage feature selection
+Stage A: statistical screening. Every candidate feature was tested against continuous MOS
+using a regression F-statistic with its p-value, a Benjamini–Hochberg false-discovery-rate (FDR)
+adjusted q-value, and mutual information. The F-statistic captures a linear association with the
+target. Mutual information can also pick up curved or irregular dependence, so it complements
+the F-test instead of replacing it. The FDR adjustment keeps the expected share of false
+discoveries under control across the many tests (Benjamini and Hochberg, 1995). The F-test p-
+values assume independent observations and a reasonable error model, and we have not yet
+diagnosed those assumptions in the pilot, so we use the screening mainly as a ranking tool and
+not as formal inference. The pilot retained 40 candidates for the next stage.
+Stage B: XAI-guided ranking. A Random Forest (Breiman, 2001) was used to compute
+permutation importance and mean absolute SHAP values for those 40 candidates. Permutation
+importance measures how much model performance drops when one feature is shuffled. SHAP
+values describe how a fitted model shares out its prediction among the features (Lundberg and
+Lee, 2017). Both are explanations of a model, not of the world, so a high rank does not mean a
+feature causes better or worse perceived quality. Because Stage B only saw the 40 Stage A
+candidates, it says nothing about the other 34 features.
+The project notes describe an internal fit and ranking split inside the training partition for
+selection, with the official validation partition kept for comparing models. We have not yet read
+the executed Python scripts line by line, so we cannot rule out leakage at the code level, and we
+do not claim to.
+
+3.6 Models and feature configurations
+We compared five configurations. Random Forest regressors were fitted with all 74 features and
+with three 20-feature subsets: one from the Stage A ranking, one from the Stage B ranking, and
+a combined one. The combined subset was built by averaging each feature’s mutual-information
+rank and permutation-importance rank, because the raw scores sit on different scales and
+cannot be added sensibly. A radial-basis-function SVR was also fitted on the combined 20-feature
+subset. According to the project notes, the RF used 300 trees with a minimum leaf size of two,
+and the SVR used standardisation, an RBF kernel, C = 10, and epsilon = 0.1. The random seed
+was 42.
+
+
+
+
+                                First draft · Preliminary NISQA pilot study | Page 77
+                                                         Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+3.7 Evaluation
+All models were scored on the 150 pilot validation clips. MAE is the average absolute error in
+MOS points. RMSE is similar but punishes large misses more. R² compares a model with simply
+predicting the mean. PLCC measures linear agreement between predicted and observed MOS,
+and SRCC measures agreement in rank order. We also report prediction time per clip from the
+run log. That time covers the trained model only, not feature extraction, and the hardware it
+was measured on is not recorded in our outputs. Because the validation split was used to
+compare configurations, it is not an untouched test set and should not be described as one.
+Preflight checks confirmed that all five feature tables contained 74 complete, finite numeric
+features, unique sample IDs, and zero sample-ID, degraded-audio path, or reference-file
+overlaps between development and test partitions. Following the extended pilot baseline and
+subset sweep (seed = 42), the best-performing pilot model—all-feature RBF-SVR (C = 10,
+epsilon = 0.1, gamma = scale) with median imputation and standard scaling—was frozen and
+refit on all 12,500 simulated development examples before scoring each official test partition
+once and separately. Because test MOS descriptive statistics were inspected during preflight
+setup, the evaluation was not fully blind, although no test performance scores were used for
+model or feature selection.
+To evaluate the pipeline beyond the 500/150 pilot subset, all 74 acoustic features were
+extracted using the same 16 kHz configuration (NFFT = 2048, hop = 512, 13 MFCCs) across
+the full official simulated development partitions (10,000 NISQA_TRAIN_SIM and 2,500
+NISQA_VAL_SIM clips) and three available official test partitions: NISQA_TEST_FOR (240
+clips), NISQA_TEST_LIVETALK (232 clips), and NISQA_TEST_P501 (240 clips).
+NISQA_TEST_NSC was unavailable in the distribution, and live development partitions were
+excluded from the simulated-domain training set.
+
+3.8 Full-Corpus Extraction and Frozen Test Protocol
+
+4. Results
+4.1 Hardware and metrics
+Timings depend on the machine, and the run log did not record the hardware, so every timing
+in this paper is indicative only. Table 4 lists the setup and the metrics. The metrics are defined
+in Section 3.7.
+Table 4. Experimental setup and evaluation metrics. Bracketed fields still need to be filled from the executed
+environment.
+
+ Item                                    Details
+ Hardware (CPU, GPU, RAM)                [To fill: not recorded in the run log]
+ Software (Python, librosa, scikit-      [To fill: take from the environment used for the run]
+ learn, SHAP versions)
+ Input                                   Mono audio at 16 kHz; 74 acoustic features per clip
+
+ Data                                    500 training and 150 validation clips from the simulated NISQA partitions
+
+ Error metrics                           MAE and RMSE in MOS points (lower is better)
+ Fit and agreement                       R², PLCC, and SRCC (higher is better)
+
+ Cost                                    Model prediction time per clip in ms, trained model only; extraction time
+                                         was not measured
+
+
+
+4.2 The pilot data
+Both subsets cover the whole 1.0 to 5.0 range (Figure 2). The training clips have a mean MOS of
+3.03 and a standard deviation of 1.07, and the validation clips 3.06 and 1.16. The training set
+
+
+                                 First draft · Preliminary NISQA pilot study | Page 88
+                                                      Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+holds 62 distinct MOS values and the validation set 41. Both peak in the 3.0 to 3.4 bin, and the
+validation histogram looks bumpier, which is what we would expect from 150 clips compared
+with 500. These summaries show that the target is not constant and spans a useful range of
+quality. They cannot tell us whether the pilot subsets represent the full corpus.
+
+
+
+
+Figure 2. MOS distributions in the pilot training and validation subsets. Bars give the share of clips in each 0.4-
+wide bin so that subsets of different size can be compared, and dashed lines mark the subset means. The pilot
+subsets should not be read as representing the full NISQA corpus.
+
+4.3 Redundancy and scale among the features
+The correlation matrix in Figure 3 is mostly pale, so most feature pairs are only weakly related.
+A small number are not. Of the 2,701 possible pairs, 19 have an absolute Spearman correlation
+of at least 0.90. The strongest is wave_std with wave_global_rms, which are effectively the same
+measurement (ρ ≈ 1.00). wave_abs_mean and rms_mean (0.97) and spectral_centroid_mean and
+spectral_rolloff85_mean (0.97) also move almost together. Seven pairs link an MFCC standard
+deviation with the matching delta-MFCC standard deviation (for coefficients 3, 4, 5, 6, 10, 12,
+and 13), which suggests that how much a coefficient varies and how much it changes over time
+are closely tied in these clips.
+
+
+
+
+                               First draft · Preliminary NISQA pilot study | Page 99
+                                                      Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+
+Figure 3. Spearman correlation matrix of the 74 acoustic predictors in the pilot training subset (n = 500), grouped
+by feature family. Strong off-diagonal blocks point to redundancy. Correlation says nothing about causation.
+
+The features also live on very different numerical scales. In the training set the sample variances
+run from about 2 × 10⁻⁷ (wave_mean) to about 9 × 10⁵ (spectral_rolloff85_mean), a spread of
+roughly twelve orders of magnitude (Figure 4). The six largest variances all belong to spectral
+centroid, bandwidth, and roll-off features, which take large numerical values, while the smallest
+belong to amplitude and energy measures such as wave_mean, rms_std, and wave_abs_mean.
+Variance here mostly reflects units, so it should not be read as a sign of how useful a feature is.
+
+
+
+
+                              First draft · Preliminary NISQA pilot study | Page 1010
+                                                      Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+
+Figure 4. Sample variance of the 74 acoustic descriptors in the pilot training subset, on a log scale and ranked
+from largest to smallest. The plot is descriptive. Features are measured in different units, and variance does not
+indicate predictive importance.
+
+4.4 What the two rankings found
+In Stage A, 45 of the 74 features had an FDR-adjusted q-value below 0.05. mfcc_09_std came
+first on both the F-statistic (143.3) and mutual information (0.199). In Stage B, 36 of the 40
+candidates had a positive mean permutation importance, and the other four were at or below
+zero. Three features held the top three places in both the permutation and the SHAP rankings:
+mfcc_09_std, spectral_bandwidth_std, and spectral_rolloff85_std. Standard-deviation features
+dominated both lists, accounting for 17 of the top 20 by mutual information and 19 of the top 20
+by permutation importance. In other words, how much a quantity varies within a clip seems to
+matter more here than its average level.
+Ten features appear in both top-20 lists (Table 5 and Figure 5). Beyond that overlap the two
+rankings agree only loosely. Across the 40 candidates, the Spearman correlation between the
+mutual-information ranks and the permutation-importance ranks is about 0.15, whereas
+permutation importance and SHAP agree more closely (about 0.63). One of the ten shared
+features deserves a flag. wave_global_rms has an FDR q-value of 0.89, so the F-test sees no
+
+
+
+                              First draft · Preliminary NISQA pilot study | Page 1111
+                                                     Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+linear link with MOS, yet it ranks 20th by mutual information and 16th by permutation
+importance, and only 38th by SHAP.
+Table 5. Features in the top 20 of both rankings. Ranks come from mutual information (Stage A) and permutation
+importance (Stage B, among the 40 candidates). SHAP rank is among the same 40.
+
+ Feature                    MI rank       MI          FDR q         Perm.          Permutation            SHAP
+                                                                    rank        importance (mean ±        rank
+                                                                                       SD)
+
+ mfcc_09_std                    1        0.199       1.5×10⁻²⁶         1           0.0374 ± 0.0182           1
+ spectral_bandwidth_std         7        0.161       1.1×10⁻²¹         2           0.0349 ± 0.0132           2
+
+ spectral_rolloff85_std         4        0.171       1.3×10⁻²⁴         3           0.0129 ± 0.0064           3
+
+ mfcc_01_std                   17        0.138       1.5×10⁻¹⁹         6           0.0073 ± 0.0021          16
+
+ delta_mfcc_10_std             18        0.119       1.0×10⁻²¹        11           0.0064 ± 0.0028          13
+ delta_mfcc_02_std              2        0.187       1.3×10⁻²⁴        12           0.0063 ± 0.0033           6
+
+ mfcc_05_std                   15        0.143       9.9×10⁻¹⁸        13           0.0061 ± 0.0053           9
+ delta_mfcc_06_std             12        0.148       7.9×10⁻¹²        15           0.0052 ± 0.0026          23
+
+ wave_global_rms               20        0.117          0.89          16           0.0049 ± 0.0013          38
+
+ delta_mfcc_03_std              5        0.169       8.9×10⁻¹⁷        18           0.0044 ± 0.0017          21
+
+
+
+
+Figure 5. Leading features from statistical screening (a) and from model-based explainability (b). Stage B ranks
+only the candidates kept by Stage A. Because mutual information and permutation importance have different
+scales, the two panels should be compared by rank position and not by bar length. Orange bars mark features in
+both top-20 lists.
+
+
+
+
+                             First draft · Preliminary NISQA pilot study | Page 1212
+                                                       Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+4.5 Model results
+The all-feature Random Forest was the best model on every metric (Table 6, Figure 6). Its MAE
+of 0.7335 was the lowest, and it also had the lowest RMSE and the highest R², PLCC, and SRCC.
+Among the compact models, the combined Stage A + B random forest came out ahead on all five
+metrics, with an MAE of 0.7591 and an R² of 0.3604. The Stage A and Stage B subsets followed
+closely at 0.7625 and 0.7653, and the combined SVR was the weakest at 0.7896.
+Table 6. Pilot validation results (n = 150). Arrows show the direction that is better. Time is model prediction time
+per clip from the run log, covering the trained model only.
+
+ Configuration                   Features     MAE ↓     RMSE ↓        R² ↑     PLCC ↑     SRCC ↑        Predict
+                                                                                                       (ms/clip) ↓
+
+ RF | All features                  74        0.7335     0.8858     0.4101      0.6469     0.6529         0.30
+ RF | Combined Stage A + B          20        0.7591     0.9223     0.3604      0.6072     0.6096         0.29
+ RF | Stage A statistical           20        0.7625     0.9323     0.3466      0.5957     0.5870         0.30
+
+ RF | Stage B XAI                   20        0.7653     0.9289     0.3513      0.5991     0.5986         0.22
+ SVR | Combined Stage A + B         20        0.7896     0.9776     0.2816      0.5736     0.5840         0.03
+
+
+
+
+Figure 6. Mean absolute error of the five RF and SVR configurations on the 150-clip pilot validation subset
+(lower is better). The full-feature RF has the lowest MAE, and the compact configurations trade a modest increase
+in error for far fewer predictors.
+
+Put in relative terms, the combined 20-feature RF had an MAE 0.0256 points above the 74-
+feature RF, an increase of about 3.5%. The Stage A and Stage B subsets were about 4.0% and
+4.3% higher. R² fell by roughly 0.05 for the combined subset. The pilot therefore did not show
+that feature selection improves accuracy. What it did show is that a much smaller input can be
+used at a modest cost in error. The three compact RF models differ by only 0.006 MAE, and with
+150 validation clips and a single run we would not rank them with confidence.
+Figure 7 shows how the best model behaves clip by clip. Predictions are squeezed toward the
+middle of the scale. Clips rated close to 1 are often predicted well above 1, and nothing is
+predicted above about 4.4 even though many clips are rated close to 5. The model’s predictions
+range from 1.25 to 4.41, against observed values from 1.0 to 5.0.
+
+
+
+
+                              First draft · Preliminary NISQA pilot study | Page 1313
+                                                      Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+
+Figure 7. Observed versus predicted MOS for the best pilot model (RF, all 74 features; n = 150 validation clips).
+The dashed diagonal marks perfect agreement.
+
+Prediction time was tiny for every model. The RF variants took between 0.22 and 0.30 ms per
+clip and the SVR about 0.03 ms. Training took about 0.2 to 0.3 s for the RF models and 0.02 s
+for the SVR. These timings come from a single run on a small sample, so small differences
+between the RF settings should not be over-read.
+
+4.6 Comparison results
+We compare every configuration with the all-feature Random Forest, which shows what the full
+74-feature table can do on these clips. Table 7 gives the change in error and the cut in input size.
+Values are computed from Table 6.
+Table 7. Pilot comparison with the all-feature Random Forest (n = 150 validation clips). A positive change in
+MAE means higher error than the reference, and a negative change in R² means a poorer fit.
+
+ Configuration               Features       Cut in        MAE         Change in         Change in     Change in
+                                           features                     MAE              MAE (%)         R²
+ RF, all features               74             –          0.7335           –                –              –
+ (reference)
+ RF, combined Stage A + B       20           73%          0.7591       +0.0256            +3.5%         −0.0497
+ RF, Stage A statistical        20           73%          0.7625       +0.0290            +4.0%         −0.0635
+
+ RF, Stage B XAI                20           73%          0.7653       +0.0318            +4.3%         −0.0588
+ SVR, combined Stage A +        20           73%          0.7896       +0.0561            +7.6%         −0.1285
+ B
+
+
+Every 20-feature model lost some accuracy against the reference. The combined Stage A + B
+Random Forest came closest, with an MAE 0.0256 higher (3.5%) and an R² about 0.05 lower, in
+exchange for 73% fewer features. The Stage A and Stage B subsets alone cost 4.0% and 4.3%.
+
+
+
+
+                              First draft · Preliminary NISQA pilot study | Page 1414
+                                                  Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+The SVR was the least accurate, with an MAE 7.6% above the reference, although it also had
+the shortest prediction time (0.03 ms per clip against about 0.30 ms for the 74-feature RF).
+We have not placed these numbers beside published systems. NISQA, DNSMOS, and similar
+models are trained on far larger data with different splits and reporting, so a side-by-side table
+would mislead. A fair comparison needs the same partitions and the same protocol for a feature-
+based model and a deep baseline, and that is part of the planned work. Random 20-feature
+subsets and recursive feature elimination, which would show whether our selection beats
+chance, have not been run yet either.
+Test Partition              Clips      MAE        RMSE         R²          PLCC       SRCC
+NISQA_TEST_FOR              240        0.6841     0.8725       -0.0150     0.4334     0.3917
+NISQA_TEST_LIVETALK 232                0.8097     1.0122       -0.1625     0.3275     0.2973
+NISQA_TEST_P501             240        0.7800     0.9896       0.0551      0.5215     0.5158
+Performance varied substantially across the three official test partitions. Error was highest on
+NISQA_TEST_LIVETALK (MAE = 0.8097, RMSE = 1.0122), reflecting domain shift from
+simulated training conditions to live German speech. Negative R² values on
+NISQA_TEST_FOR (-0.0150) and NISQA_TEST_LIVETALK (-0.1625) indicate that the frozen
+model explained less variance than a constant mean-MOS baseline, while NISQA_TEST_P501
+achieved only limited positive explained variance (R² = 0.0551) despite moderate rank
+correlation (SRCC = 0.5158). Reduced-feature models were not evaluated on the official test
+partitions, so feature-reduction generalization remains untested.
+Table 9. Frozen all-feature RBF-SVR performance on the three official NISQA test partitions
+(trained on 12,500 simulated development clips):
+In the extended pilot comparison (500 training, 150 validation clips) across five regression
+baselines and 30 feature-subset configurations (25%, 50%, 75%, and 100% of features), the all-
+feature RBF-SVR achieved the lowest pilot error (MAE = 0.7052, RMSE = 0.8622, R² = 0.4411).
+The best reduced-feature configuration—XAI top 75% (56 features) with SVR—yielded MAE =
+0.7162 (RMSE = 0.8832, R² = 0.4136), confirming that feature reduction did not improve
+predictive accuracy in the pilot.
+
+4.7 Extended Pilot Baselines, Subset Sweep, and Official Test Evaluation
+
+5. Discussion
+5.1 What the pilot suggests
+The pilot shows that a fixed vector of simple acoustic features, extracted from clips of different
+lengths, carries real information about MOS. The best model reached R² = 0.41 and correlations
+around 0.65. That is not good enough to call it a finished quality estimator, but it is enough to
+justify a larger and more carefully controlled experiment.
+The clearest finding is the trade-off between input size and error. Going from 74 to 20 features
+removed about 73% of the predictors, and the best compact RF paid for it with an MAE that was
+about 3.5% higher. A smaller set may still be attractive when storage, extraction time, or model
+inspection matter, but those benefits need to be measured, not assumed. Our own timings show
+why. Prediction time barely moved when the RF went from 74 to 20 features, so a 73% cut in
+features did not give anything like a 73% cut in runtime. The cost of extracting features was not
+measured at all.
+
+5.2 Why the two rankings overlap but differ
+Statistical screening and XAI ranking ask related but different questions. The F-statistic and
+mutual information look at the link between one feature and MOS in the training data.
+Permutation importance asks whether a fitted model gets worse when a feature is scrambled,
+and SHAP asks how that model divides up its predictions. A feature can be clearly associated
+
+
+                          First draft · Preliminary NISQA pilot study | Page 1515
+                                                  Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+with MOS and still add little to a model if a correlated feature already carries the same
+information. A feature with a weak one-to-one link can help a non-linear model through
+interactions. The loose rank agreement we saw (about 0.15 across the 40 candidates), and the
+case of wave_global_rms, are consistent with this. They do not show that either ranking is the
+right one. That question needs rank agreement and stability across repeated or group-aware
+folds, which the pilot cannot provide.
+
+5.3 Redundancy and physical scale
+Figure 3 confirms that some features are close to duplicates, with wave_std and
+wave_global_rms the extreme case. Figure 4 shows how far apart the raw scales are. The two
+points matter in different ways. Redundancy can make importance scores unstable, because
+credit for a shared signal may be split arbitrarily among correlated features. This is a plausible
+reason for the weak agreement between the two rankings, though the pilot does not test it. Scale
+matters less for tree-based models, which are largely insensitive to monotonic rescaling, but it
+matters for the SVR, which needs standardisation. A tiny variance in an amplitude feature does
+not make it uninformative either. Later work should use correlation and variance-inflation
+diagnostics and fit any scaling inside the training pipeline only.
+
+5.4 Limitations
+Several limits restrict how far these findings can be pushed. First, the experiment used 500
+training and 150 validation clips, not the full official partitions, so the estimates may move as
+more clips are added. Second, both subsets are simulated, and no live data were evaluated, so
+we cannot say anything about real calls or other recording conditions. Third, the audit found no
+overlap by sample ID or audio path but did not check speakers or source recordings, so
+generalisation to unseen speakers is untested. Fourth, there is no untouched test set, because
+the official validation split was already used to compare configurations.
+Fifth, the XAI ranking covered only the 40 Stage A candidates and not all 74 features. Sixth, the
+output files we worked from do not record which 20 features went into each subset, and the 40
+candidates are not simply the top 40 by mutual information (37 of 40 overlap) or by F-statistic
+(32 of 40). The exact retention rule therefore has to be confirmed from the executed scripts.
+Finally, each result comes from one run with a single seed, and the scripts themselves still need
+a line-by-line check.
+
+
+7. Conclusion
+This study evaluated a 74-feature non-intrusive MOS-regression pipeline using statistical
+screening, XAI-guided ranking, and regression modeling on the NISQA corpus. In pilot
+experiments, all-feature RBF-SVR (MAE = 0.7052) outperformed the best reduced-feature SVR
+(56 features, MAE = 0.7162), showing that feature reduction did not improve predictive accuracy.
+When frozen and trained on 12,500 simulated development clips, the all-feature RBF-SVR
+achieved MAEs of 0.6841 (NISQA_TEST_FOR), 0.8097 (NISQA_TEST_LIVETALK), and 0.7800
+(NISQA_TEST_P501), with weak or negative R² across domains. Future work should verify
+speaker- and source-level independence using explicit group identifiers and evaluate compact
+feature subsets on a strictly blind, untouched test set.
+
+
+
+
+                          First draft · Preliminary NISQA pilot study | Page 1616
+                                                    Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+8. End Matter
+Conflict of Interest
+[Insert the institutionally approved conflict-of-interest statement. Do not use a “no conflicts”
+statement until every author has confirmed it.]
+
+Author Contributions
+[Author initials]: conceptualization, methodology, software, investigation, data curation,
+analysis, and writing (original draft). [Co-author initials]: supervision, validation, and writing
+(review and editing). [Replace this draft allocation with the actual contributions of each author.]
+
+Funding
+[State the confirmed funding source and grant number, or use the journal-approved no-specific-
+funding statement after confirmation.]
+
+Acknowledgments
+[Acknowledge confirmed academic guidance, facilities, or technical assistance. Obtain
+permission before naming individuals.]
+
+Data Availability Statement
+The NISQA Speech Quality Corpus is publicly available via its Zenodo repository (Mittag, 2021).
+The derived feature tables, analysis scripts, and execution logs generated in this study are
+available in the project repository at [Insert public GitHub repository URL before submission].
+
+
+References
+Altheneyan, A., and Alhadlaq, A. (2025). Feature selection for emotion recognition in speech: a
+    comparative study of filter and wrapper methods. PeerJ Computer Science, 11, e3180.
+    https://doi.org/10.7717/peerj-cs.3180
+Amjad, A., Khan, L., and Chang, H.-T. (2021). Effect on speech emotion classification of a feature
+   selection approach using a convolutional neural network. PeerJ Computer Science, 7, e766.
+   https://doi.org/10.7717/peerj-cs.766
+Benjamini, Y., and Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful
+   approach to multiple testing. Journal of the Royal Statistical Society: Series B, 57(1), 289 –300.
+   https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
+Breiman, L. (2001). Random forests. Machine Learning, 45, 5–32.
+    https://doi.org/10.1023/A:1010933404324
+Chen, C., Hu, Y., Wang, S., Wang, H., Chen, Z., Zhang, C., Yang, C.-H. H., and Chng, E. S. (2025). Audio
+   large language models can be descriptive speech quality evaluators. International Conference on
+   Learning Representations (ICLR 2025). arXiv:2501.17202
+Davis, S. B., and Mermelstein, P. (1980). Comparison of parametric representations for monosyllabic
+   word recognition in continuously spoken sentences. IEEE Transactions on Acoustics, Speech, and
+   Signal Processing, 28(4), 357–366.
+Drucker, H., Burges, C. J. C., Kaufman, L., Smola, A., and Vapnik, V. (1997). Support vector regression
+   machines. Advances in Neural Information Processing Systems, 9.
+Farooq, M., Hussain, F., Baloch, N. K., Raja, F. R., Yu, H., and Zikria, Y. B. (2020). Impact of feature
+   selection algorithm on speech emotion recognition using deep convolutional neural network. Sensors,
+   20(21), 6008. https://doi.org/10.3390/s20216008
+Fu, S.-W., Tsao, Y., Hwang, H.-T., and Wang, H.-M. (2018). Quality-Net: An end-to-end non-intrusive
+    speech quality assessment model based on BLSTM. Interspeech 2018.
+
+
+
+
+                            First draft · Preliminary NISQA pilot study | Page 1717
+                                                     Feature Selection & XAI for NISQA MOS Regression (Pilot Draft)
+
+
+
+Gamper, H., Reddy, C. K. A., Cutler, R., Tashev, I. J., and Gehrke, J. (2019). Intrusive and non-intrusive
+   perceptual speech quality assessment using a convolutional neural network. IEEE Workshop on
+   Applications of Signal Processing to Audio and Acoustics (WASPAA), 85–89.
+Guyon, I., and Elisseeff, A. (2003). An introduction to variable and feature selection. Journal of Machine
+   Learning Research, 3, 1157–1182.
+ITU-T (1996). Recommendation P.800: Methods for subjective determination of transmission quality.
+   International Telecommunication Union, Geneva.
+Kraskov, A., Stögbauer, H., and Grassberger, P. (2004). Estimating mutual information. Physical Review
+   E, 69, 066138.
+Li, J., Cheng, K., Wang, S., Morstatter, F., Trevino, R. P., Tang, J., and Liu, H. (2017). Feature selection:
+     A data perspective. ACM Computing Surveys, 50(6), 94.
+Lo, C.-C., Fu, S.-W., Huang, W.-C., Wang, X., Yamagishi, J., Tsao, Y., and Wang, H.-M. (2019). MOSNet:
+    Deep learning-based objective assessment for voice conversion. Interspeech 2019.
+    https://doi.org/10.21437/Interspeech.2019-2003
+Lundberg, S. M., and Lee, S.-I. (2017). A unified approach to interpreting model predictions. Advances in
+   Neural Information Processing Systems, 30. https://arxiv.org/abs/1705.07874
+Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., et al. (2020). From local
+   explanations to global understanding with explainable AI for trees. Nature Machine Intelligence, 2,
+   56–67.
+Malfait, L., Berger, J., and Kastner, M. (2006). P.563—The ITU-T standard for single-ended speech
+   quality assessment. IEEE Transactions on Audio, Speech, and Language Processing, 14(6), 1924 –
+   1934.
+McFee, B., Raffel, C., Liang, D., Ellis, D. P. W., McVicar, M., Battenberg, E., and Nieto, O. (2015).
+   librosa: Audio and music signal analysis in Python. Proceedings of the 14th Python in Science
+   Conference, 18–24.
+Mittag, G. (2021). NISQA Speech Quality Corpus [Dataset]. Zenodo. https://doi.org/10.14279/depositonce-
+    11807.5
+Mittag, G., Naderi, B., Chehadi, A., and Möller, S. (2021). NISQA: A deep CNN-self-attention model for
+    multidimensional speech quality prediction with crowdsourced datasets. Interspeech 2021, 2127–
+    2131. https://doi.org/10.21437/Interspeech.2021-299
+Nfissi, A., Bouachir, W., Bouguila, N., and Mishara, B. (2024). Iterative feature boosting for explainable
+    speech emotion recognition. arXiv preprint arXiv:2405.20172.
+Nogueira, S., Sechidis, K., and Brown, G. (2018). On the stability of feature selection algorithms. Journal
+   of Machine Learning Research, 18(174), 1–54.
+Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al. (2011). Scikit-learn:
+   Machine learning in Python. Journal of Machine Learning Research, 12, 2825–2830.
+Reddy, C. K. A., Gopal, V., and Cutler, R. (2021). DNSMOS: A non-intrusive perceptual objective speech
+   quality metric to evaluate noise suppressors. ICASSP 2021 – IEEE International Conference on
+   Acoustics, Speech and Signal Processing.
+Shen, K., Yan, D., Hu, J., and Ye, Z. (2024). Non-intrusive speech quality assessment: A survey.
+   Neurocomputing, 580, 127471. https://doi.org/10.1016/j.neucom.2024.127471
+Strobl, C., Boulesteix, A.-L., Kneib, T., Augustin, T., and Zeileis, A. (2008). Conditional variable
+    importance for random forests. BMC Bioinformatics, 9, 307.
+Yi, G., Xiao, W., Xiao, Y., Naderi, B., Möller, S., Wardah, W., Mittag, G., Cutler, R., Zhang, Z.,
+    Williamson, D. S., Chen, F., Yang, F., and Shang, S. (2022). ConferencingSpeech 2022 challenge:
+    Non-intrusive objective speech quality assessment (NISQA) challenge for online conferencing
+    applications. Interspeech 2022, 3308–3312. https://doi.org/10.21437/Interspeech.2022-10597
+
+
+
+
+                             First draft · Preliminary NISQA pilot study | Page 1818
+

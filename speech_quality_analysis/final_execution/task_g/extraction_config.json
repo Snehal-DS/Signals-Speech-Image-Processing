@@ -1,0 +1,33 @@
+{
+  "purpose": "Task G full official simulated development extraction and held-out test evaluation",
+  "source_extractor": "<LOCAL_PROJECT_PATH>/src/feature_extraction_and_baseline.py",
+  "execution_copy": "final_execution/task_g/extract_full_partitions.py",
+  "source_extractor_sha256": "DB3A32CA281A9C8EE2F20DCD666A5D3EDC021726D31D59B8DF98DD8C0672D0B9",
+  "metadata_root": "<LOCAL_NISQA_CORPUS_PATH>",
+  "file_column": "filepath_deg",
+  "target_column": "mos",
+  "partitions": {
+    "train": "NISQA_TRAIN_SIM/NISQA_TRAIN_SIM_file.csv",
+    "validation": "NISQA_VAL_SIM/NISQA_VAL_SIM_file.csv",
+    "test_for": "NISQA_TEST_FOR/NISQA_TEST_FOR_file.csv",
+    "test_livetalk": "NISQA_TEST_LIVETALK/NISQA_TEST_LIVETALK_file.csv",
+    "test_p501": "NISQA_TEST_P501/NISQA_TEST_P501_file.csv"
+  },
+  "excluded": {
+    "NISQA_TEST_NSC": "removed from official corpus distribution according to corpus readme",
+    "NISQA_TRAIN_LIVE_and_NISQA_VAL_LIVE": "not included in the frozen simulated-domain training protocol"
+  },
+  "feature_extraction": {
+    "target_sample_rate": 16000,
+    "n_fft": 2048,
+    "hop_length": 512,
+    "n_mfcc": 13,
+    "mono": true,
+    "features": 74,
+    "audio_resolution": "verified metadata-relative filepath under corpus root only; no basename fallback"
+  },
+  "limits": {"train": null, "validation": null, "tests": null},
+  "environment": {"python": "3.13.7", "librosa": "1.0.0", "numba_cache_dir": "final_execution/task_g/numbacache", "temp_dir": "final_execution/task_g/tmp"},
+  "speaker_group_column": null
+}
+

@@ -1,0 +1,1 @@
+python scripts\05_feature_subset_experiments.py --data-dir development_results --train-file train_features.csv --validation-file validation_features.csv --stat-file final_execution/task_c/stage_c_statistical_ranking.csv --xai-file final_execution/task_e/stage_e_xai_ranking_all_features.csv --out-dir final_execution/task_f --target mos --seed 42

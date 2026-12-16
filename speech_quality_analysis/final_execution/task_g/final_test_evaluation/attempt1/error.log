@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "speech_quality_analysis\final_execution\task_g\evaluate_frozen_svr.py", line 14, in <module>
+    from scripts.common import assert_compatible_features
+ModuleNotFoundError: No module named 'scripts'

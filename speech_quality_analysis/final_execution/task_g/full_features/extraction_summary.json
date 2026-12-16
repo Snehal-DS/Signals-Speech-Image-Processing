@@ -1,0 +1,32 @@
+{
+  "train": {
+    "metadata": "<NISQA_CORPUS_ROOT>\\NISQA_TRAIN_SIM\\NISQA_TRAIN_SIM_file.csv",
+    "metadata_rows": 10000,
+    "extracted_rows": 10000,
+    "features": 74
+  },
+  "validation": {
+    "metadata": "<NISQA_CORPUS_ROOT>\\NISQA_VAL_SIM\\NISQA_VAL_SIM_file.csv",
+    "metadata_rows": 2500,
+    "extracted_rows": 2500,
+    "features": 74
+  },
+  "test_for": {
+    "metadata": "<NISQA_CORPUS_ROOT>\\NISQA_TEST_FOR\\NISQA_TEST_FOR_file.csv",
+    "metadata_rows": 240,
+    "extracted_rows": 240,
+    "features": 74
+  },
+  "test_livetalk": {
+    "metadata": "<NISQA_CORPUS_ROOT>\\NISQA_TEST_LIVETALK\\NISQA_TEST_LIVETALK_file.csv",
+    "metadata_rows": 232,
+    "extracted_rows": 232,
+    "features": 74
+  },
+  "test_p501": {
+    "metadata": "<NISQA_CORPUS_ROOT>\\NISQA_TEST_P501\\NISQA_TEST_P501_file.csv",
+    "metadata_rows": 240,
+    "extracted_rows": 240,
+    "features": 74
+  }
+}

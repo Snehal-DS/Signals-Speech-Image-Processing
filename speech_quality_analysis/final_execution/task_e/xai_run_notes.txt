@@ -1,0 +1,12 @@
+XAI RANKING — ALL FEATURES
+===========================
+
+Features evaluated: 74
+Internal fit rows: 375
+Internal explanation/evaluation rows: 125
+Model fit seconds: 0.298
+Group column: None; row-wise random split used
+SHAP status: completed on 125 internal training holdout rows
+
+Permutation importance was evaluated on an internal holdout from TRAIN only.
+The external validation partition was not used to create this ranking.

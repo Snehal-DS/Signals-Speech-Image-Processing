@@ -1,0 +1,1 @@
+python scripts\02_eda_statistics.py --data-dir development_results --train-file train_features.csv --validation-file validation_features.csv --out-dir final_execution/task_c --target mos --seed 42

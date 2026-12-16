@@ -1,0 +1,18 @@
+Feature-subset experiments complete: speech_quality_analysis\final_execution\task_f
+     feature_strategy        model  n_features      MAE     RMSE       R2
+  all_features_100pct      SVR_RBF          74 0.705229 0.862176 0.441146
+        xai_top_75pct      SVR_RBF          56 0.716169 0.883164 0.413607
+statistical_top_75pct        Ridge          56 0.718066 0.864992 0.437490
+   combined_top_75pct        Ridge          56 0.718730 0.866632 0.435354
+statistical_top_50pct        Ridge          37 0.719751 0.868160 0.433361
+  all_features_100pct        Ridge          74 0.728707 0.877840 0.420655
+   combined_top_50pct        Ridge          37 0.730023 0.867381 0.434378
+  all_features_100pct RandomForest          74 0.732735 0.882857 0.414014
+   combined_top_50pct RandomForest          37 0.736075 0.890019 0.404467
+statistical_top_75pct RandomForest          56 0.736224 0.889586 0.405047
+   combined_top_75pct RandomForest          56 0.739265 0.889648 0.404965
+        xai_top_75pct RandomForest          56 0.739316 0.889108 0.405687
+        xai_top_50pct RandomForest          37 0.740478 0.890289 0.404106
+statistical_top_75pct      SVR_RBF          56 0.742396 0.911199 0.375786
+        xai_top_75pct        Ridge          56 0.743481 0.892552 0.401074
+Use these results for pilot comparison only; validation results are not final test evidence.

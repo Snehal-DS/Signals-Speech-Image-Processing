@@ -1,0 +1,18 @@
+{
+  "task": "C",
+  "script": "scripts/02_eda_statistics.py",
+  "inputs": {
+    "data_dir": "development_results",
+    "train_file": "train_features.csv",
+    "validation_file": "validation_features.csv",
+    "train_rows": 500,
+    "validation_rows": 150,
+    "target": "mos",
+    "feature_count": 74
+  },
+  "settings": {"seed": 42, "ranking_data": "training rows only", "validation_use": "descriptive MOS and missingness only", "correlation_threshold_absolute": 0.90, "vif_standardized_train_features": true},
+  "output_dir": "final_execution/task_c",
+  "exit_code": 0,
+  "started": "2026-12-08T21:48:32+09:00",
+  "finished": "2026-12-08T21:48:38+09:00"
+}

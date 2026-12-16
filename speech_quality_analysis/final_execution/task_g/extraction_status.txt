@@ -1,0 +1,5 @@
+exit_code=0
+started=2026-12-08T22:08:04.0761946+09:00
+finished=2026-12-08T22:17:25.7991704+09:00
+TEMP=<LOCAL_PROJECT_PATH>\speech_quality_analysis\final_execution\task_g\tmp
+NUMBA_CACHE_DIR=<LOCAL_PROJECT_PATH>\speech_quality_analysis\final_execution\task_g\numbacache

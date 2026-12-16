@@ -1,0 +1,15 @@
+{
+  "protocol_frozen_before_test_scoring": true,
+  "test_label_visibility_before_protocol_freeze": "Test metadata examples, MOS presence/ranges, and target descriptives were inspected during extraction/preflight. No predictions or performance metrics were computed and no model/subset choices were made from test performance before this protocol was frozen. This is not a fully blind test setup.",
+  "decision_basis": "Prior Tasks D-F pilot validation comparison: full 74-feature SVR had lowest MAE (0.705229); best reduced subset MAE was 0.716169.",
+  "development_data": ["full NISQA_TRAIN_SIM", "full NISQA_VAL_SIM"],
+  "test_data": ["NISQA_TEST_FOR", "NISQA_TEST_LIVETALK", "NISQA_TEST_P501"],
+  "test_scoring": "Separate metrics for each official dataset; no pooled selection or tuning.",
+  "feature_count": 74,
+  "estimator": "sklearn.svm.SVR",
+  "parameters": {"kernel": "rbf", "C": 10.0, "epsilon": 0.1, "gamma": "scale"},
+  "preprocessing": {"imputer": "median", "scaler": "StandardScaler", "fit_scope": "12,500 development rows only"},
+  "target": "mos",
+  "metrics": ["MAE", "RMSE", "R2", "PLCC", "SRCC"],
+  "group_independence": "UNVERIFIED; no explicit speaker/source recording ID field in metadata. No speaker-independent claim will be made."
+}
